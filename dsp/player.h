@@ -34,7 +34,7 @@ struct Blower {
     const Tuned *tune = nullptr;   /* 128 keys: how far the tone lies above the plain resonance, by breath */
     float offset(int key_, float d) const { if (!tune) return 1.f; const float p = clampf(d, 0, 1) * 3; const int i = std::min(2, (int)p); const Tuned &q = tune[std::min(127, std::max(0, key_))]; return q.off[i] + (q.off[i + 1] - q.off[i]) * (p - i); }
     /* whisper to blare: 20 dB, the colour does the rest */
-    float makeup(int key_, float d) const { if (!tune) return 1e-3f; const float p = clampf(d, 0, 1) * 3; const int i = std::min(2, (int)p); const Tuned &q = tune[std::min(127, std::max(0, key_))]; return std::pow(10.f, .05f * (-20 * (1 - clampf(d, 0, 1.1f)) - (q.lev[i] + (q.lev[i + 1] - q.lev[i]) * (p - i)))); }
+    float makeup(int key_, float d) const { if (!tune) return 1e-3f; const float p = clampf(d, 0, 1) * 3; const int i = std::min(2, (int)p); const Tuned &q = tune[std::min(127, std::max(0, key_))]; return std::pow(10.f, .05f * (-2 - 13 * (1 - clampf(d, 0, 1.1f)) - (q.lev[i] + (q.lev[i + 1] - q.lev[i]) * (p - i)))); }
     float amp = 0, ampS = 0;
     void begin(int key_, float dyn_, bool tongued = true) {
         const F f = finger(key_, k->slide ? down : 0); key = key_; down = f.d; part = f.n; dyn = to = dyn_; shape(); on = gate = true; moving = false; t = tn = 0; tr = 0;
