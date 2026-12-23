@@ -12,6 +12,7 @@ def brushed(name,col,rough,an=.75,axis='X'):
 alu=brushed('alu',(.62,.62,.64),.26); chrome=mat('chrome',(.20,.22,.26),.17,1,rvar=.04); black=mat('black',(.17,.165,.16),.30,1,rvar=.04); gap=mat('gap',(.002,.002,.003),.8)
 silver=mat('silver',(.95,.62,.26),.5,0,rvar=0,emit=(1,.56,.17),es=.55); dim=mat('dim',(.30,.33,.40),.5,.5,rvar=0); blk=mat('blk',(.026,.025,.025),.30,0,.05,120,.06,coat=.35)
 face=turned('face',(.70,.69,.68),.25); edge=turned('edge',(.52,.40,.25),.10,0); rub=mat('rub',(.010,.010,.011),.55,0,.2,120)
+letter=mat('letter',(.95,.60,.24),.24,.75,rvar=.03,emit=(1,.50,.14),es=.16)
 fonts={}
 def text(t,x,y,z,size,font,m,al='CENTER',sp=1.0,ext=0,bev=0,shear=0):
     f=fonts.setdefault(font,bpy.data.fonts.load(D+font+'.ttf')); c=bpy.data.curves.new('t','FONT'); c.body=t; c.font=f; c.size=size; c.align_x=al; c.align_y='CENTER'; c.space_character=sp; c.extrude=ext; c.bevel_depth=bev; c.bevel_resolution=4; c.shear=shear
@@ -71,7 +72,7 @@ def panel():
     bm.to_mesh(me); bm.free(); link(me,'velvet',velvet,smooth=True)
     for x,w in ((192,2.60),(1290,3.22)):
         q=U(x,661); slab(rr(*q,w,.48,.09),[rr(*q,w-.18,.32,.05)],.05,.19,chrome,.025); box(q[0],q[1],.06,w-.14,.36,.05,gap,0)
-    text('HEILIGS BLECHLE',750,661,.13,.44,'BigShoulders-ExtraBold',gold,ext=.030,bev=.010,sp=1.22)
+    text('HEILIGS BLECHLE',750,661,.085,.36,'BigShoulders-ExtraBold',letter,ext=.012,bev=.0035,sp=1.42)
     # the deck
     slab(prect(x0,692,x1-x0,262,.04),[],-.2,.0,gren,.03)
     a=U(47,705); b=U(1453,941)      # an inlaid line of silver, as on a jewel case
@@ -87,7 +88,7 @@ def panel():
     for o in C.sc.objects:
         if o.name[:1] in 'zl' and abs(o.location.y-U(0,661)[1])<.01: o.location.z=.05
     for i,ns in ((0,('SOLO','POLY','MPE')),(7,('OPEN','STRAIGHT','HARMON')),(11,('SAG','CLEAN'))):
-        for t,y in zip(ns,(776,820,864) if i<11 else (792,848)): text(t,PX(i)-14,y,.004,.17,'Barlow-Bold',silver,'LEFT',1.02)
+        for t,y in zip(ns,(776,820,864) if i<11 else (792,848)): text(t,PX(i)-6,y,.004,.17,'Barlow-Bold',silver,'LEFT',1.02)
     text('DEEP CHOIR',398,661,.066,.185,'Barlow-Bold',silver,'LEFT',1.06); text('ENSEMBLE',1044,661,.066,.185,'Barlow-Bold',silver,'RIGHT',1.06)
 def lights():
     world((.10,.095,.09),.35); room=set(bpy.data.objects)

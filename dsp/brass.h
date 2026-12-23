@@ -105,7 +105,7 @@ struct Brass {
         for (int k = 0; k < K; ++k) { p->w1[k] = r.bi() * .7f; p->w2[k] = 0; p->lag[k] = r.bi() * .05f; } }
     void noteOff(int key, int in = -1) { for (auto &p : v) if (p.on && p.gate && p.key == key && (in < 0 || p.in == in)) { p.gate = false; p.tRel = 0; } }
     /* a soloist plays out: at the same loudness he uses the upper half of the instrument's colours */
-    static float bright(float d, int in) { static const float A[NBRASS] = {.46f, .45f, .36f, .50f, .46f, .42f, .34f, .30f}; const float a = A[in]; return a + (1.06f - a) * d; }
+static float bright(float d, int in) { static const float A[NBRASS] = {.42f, .48f, .60f, .56f, .58f, .58f, .65f, .70f}; return 1.05f * std::pow(std::max(0.f, d), A[in]); }
     /* no note stands still: it opens, and lets go again */
     void arc(Lip &p) { p.arcUp = 1.6f + .9f * whim.bi(); p.arcT = .14f + .06f * whim.bi(); p.arcDn = 2.6f + 1.3f * whim.bi(); }
     void change(Lip &p) { const int leap = p.nKey - p.key; const float hz = mtof((float)p.nKey), old = p.f; p.key = p.nKey; p.ch = p.nCh; p.vel += (p.nVel - p.vel) * .9f; p.pend = false; p.gap = p.depth; p.glow = 1; p.scoop = -(16 + 26 * (whim.bi() * .5f + .5f)) * (leap > 0 ? 1.f : .6f); p.f = hz; const bool bone = p.in == TROMBONE || p.in == BASSBONE;
@@ -157,7 +157,7 @@ struct Brass {
             for (int i = 0; i < CB; ++i) { float o = 0; for (int j = 0; j < 8; ++j) { a[j] += da[j]; o += a[j] * c[j]; const float x = c[j] * rc[j] - q[j] * rs[j]; q[j] = q[j] * rc[j] + c[j] * rs[j]; c[j] = x; } out[i] += o; } }
         /* the air: little of it, dark, it goes with the wave. And the tongue: a short, dull puff before the tone stands */
         const float ga = dbg(level + le + std::min(0.f, dev[1]) - 39 + 22 * (s.air - .4f)) * 5.f, gt = dbg(-23 + 22 * p.dyn - 27) * p.tongue * sm(p.t / .006f) * 9.f, wa = clampf(TAU * std::min(2600.f, hz * 4 + 300) / sr, 0, .6f), wt = clampf(TAU * std::min(1500.f, 300 + 2 * hz) / sr, 0, .6f);
-        for (int i = 0; i < CB; ++i) { const float n = r.bi(); p.n1 += wa * (n - p.n1); p.n2 += wa * (p.n1 - p.n2); p.n3 += wt * (n - p.n3); p.n4 += wt * (p.n3 - p.n4); const float pulse = std::cos(w0 + dw * i); p.breath += (ga - p.breath) * .01f; p.spit += (gt - p.spit) * .02f; out[i] += (p.n2 * p.breath * (1 + .6f * pulse) + (p.n4 - .35f * p.n2) * p.spit); p.tail *= .996f; p.buf[i] = p.gain * 1.414f * out[i] + p.tail; }
+        for (int i = 0; i < CB; ++i) { const float n = r.bi(); p.n1 += wa * (n - p.n1); p.n2 += wa * (p.n1 - p.n2); p.n3 += wt * (n - p.n3); p.n4 += wt * (p.n3 - p.n4); const float pulse = std::cos(w0 + dw * i); p.breath += (ga - p.breath) * .01f; p.spit += (gt - p.spit) * .02f; out[i] += (p.n2 * p.breath * (1 + .6f * pulse) + (p.n4 - .35f * p.n2) * p.spit); p.tail *= .996f; p.buf[i] = p.gain * (p.solo ? .78f : 1.414f) * out[i] + p.tail; }
         p.ph += (double)inc * CB; p.ph -= std::floor(p.ph); p.last = p.buf[CB - 1];
         if (!held && p.tRel > .1f && p.env < 2e-5f) p.on = false; }
     float tick(Lip &p) { if (p.at >= CB) { p.at = 0; block(p); } return p.buf[p.at++]; }
