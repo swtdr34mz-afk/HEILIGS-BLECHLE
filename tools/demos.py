@@ -1,6 +1,6 @@
 """Listening examples, our own music. python3 demos.py [number ...]"""
 import sys;from truth import *
-R=dict(room=.09,size=.36,stage=.26)
+R=dict(room=.08,size=.34,stage=.24)
 def curve(pts,secs,rate=40):
     t=np.arange(0,secs,1/rate);return t,np.interp(t,[p[0] for p in pts],[p[1] for p in pts])
 def solo(notes,inst,b,breath,tail=2.2,start=.25,**k):
@@ -67,6 +67,6 @@ def d8():
 def d9():
     n=[(1,70,.6,1),(.5,72,.6,1),(.5,75,.65,1),(2,77,.7,0),(.5,None,0,0),(.5,79,.7,1),(.5,77,.65,1),(.5,75,.6,1),(1,72,.6,1),(2.5,70,.6,0),(.5,None,0,0)]
     br=[(0,.9),(3,1),(9,.7)];z=[solo(n,TPT,.6,br,mute=m,vib=.22,tail=.4) for m in(0,2,1)];n2=[(d,k-19 if k else None,v,b) for d,k,v,b in n];z.append(solo(n2,TBN,.6,br,mute=2,vib=.2));return roomy(np.concatenate(z),**R)
-D={2:('2 Tiefer Blechchor',d2),3:('V3 3 Posaune solo',d3),4:('V3 4 Trompete solo',d4),5:('V3 5 Waldhorn',d5),6:('V3 6 Tuba und Kontrabasstuba',d6),7:('V3 7 Fluegelhorn und Euphonium',d7),8:('V3 8 Volle Wucht',d8),9:('V3 9 Daempfer',d9)}
+D={2:('2 Tiefer Blechchor',d2),3:('V4 3 Posaune solo',d3),4:('V4 4 Trompete solo',d4),5:('V4 5 Waldhorn',d5),6:('V4 6 Tuba und Kontrabasstuba',d6),7:('V4 7 Fluegelhorn und Euphonium',d7),8:('V4 8 Volle Wucht',d8),9:('V4 9 Daempfer',d9)}
 if __name__=='__main__':
     for k in [int(a) for a in sys.argv[1:]] or D: x=D[k][1]();save(x,D[k][0])

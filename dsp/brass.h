@@ -63,15 +63,20 @@ struct Hall {   /* where the player stands: a dozen reflections, each a little d
     void clear() { d.clear(); z[0] = z[1] = 0; }
     void run(float x, float &l, float &r) { d.push(x); float o[2]{}; for (int c = 0; c < 2; ++c) for (int i = 0; i < 9; ++i) o[c] += g[c][i] * d.tap(n[c][i]); for (int c = 0; c < 2; ++c) z[c] += .35f * (o[c] - z[c]); l = z[0]; r = z[1]; }
 };
-struct Knobs { bool choir = false; /* the DEEP CHOIR's own way of playing: never changes */ float cleanUp = 1, sag = .5f, stage = .5f; int inst = TROMBONE, mute = M_OPEN; float metal = .5f, tongue = .5f, vib = .4f, vibHz = 5.0f, life = .5f, air = .4f, slide = 0, room = .3f, size = .45f, volume = .10f; bool mono = true; };
+} /* namespace */
+#include "player.h"
+namespace hb {
+#include "kinds.inc"
+struct Knobs { bool choir = false; /* the DEEP CHOIR's own way of playing: never changes */ float cleanUp = 1, sag = .5f, stage = .5f; int inst = TROMBONE, mute = M_OPEN; float metal = .5f, tongue = .5f, vib = .4f, vibHz = 5.0f, life = .5f, air = .4f, slide = .5f, knock = .5f, room = .3f, size = .45f, volume = .10f; bool mono = true; };
 struct Lip {
     bool on = false, gate = false, fresh = false; int in = 0, key = 60, ch = 1, mute = 0; uint32_t age = 0; float shine = 0, shineTo = 0, fizz = 0, blare = 0; float vel = .7f, dyn = .7f, f = 262, fFrom = 262, glide = 1, glideT = .02f, x = 1, xT = .02f, t = 0, tNote = 0, tRel = 0, late = 0, det = 0, pan = 0, gain = 1;
     double ph = 0; float inc = 0, env = 0, flat = 0, dip = 0, bloom = 0, bump = 0, slow = 0, slowTo = 0, jit = 0, jit2 = 0, wob = 0, vph = 0, vRate = 1, vDep = 1, tongue = 0, spit = 0, breath = 0, last = 0, tail = 0, leap = 0, cut = 0, stretch = 1; Shift sh; Who who; float wind = 0, squeeze = 0, click = 0, b1 = 0, b2 = 0, b3 = 0, horn = 0; Delay pipe; bool solo = false, pend = false; int nKey = 0, nCh = 1; float nVel = 0, gap = 0, glow = 0, scoop = 0, arcUp = 0, arcSwell = 0, arcLong = 1, arcT = .2f, arcDn = 0; int st = -1, hA = 0, hB = 0; float hp = 0, hq = 0, hx = 0, hs = 1, hs2 = 1;
     float a[K]{}, to[K]{}, th[K]{}, w1[K]{}, w2[K]{}, pk[K]{}, lag[K]{}; Sheet A, B; float buf[CB]{}; int at = CB; float n1 = 0, n2 = 0, n3 = 0, n4 = 0; Rng r;
 };
 struct Brass {
+    std::vector<Blower> blow_;   /* one player per voice, for everything but the DEEP CHOIR */
     static constexpr int N = 64; Lip v[N]; Knobs s; Hall hall[3]; Reverb rev; Guard guard; float sr = 48000, expr = 1; uint32_t clock = 0; int recent[8]{}, rec = 0; Stage stage; Sag sag; Rng dice, whim; float knot[K]{}; int knotI[K]{}; float press[17]{}, bend[17]{}, push = 0, bendAll = 0; bool mpe = true; int still = 0; bool clean = false;
-    void prepare(float x) { sr = x; for (int i = 0; i < N; ++i) v[i].r.s = 0x2c7du * (uint32_t)(i * 37 + 11), v[i].pipe.init((int)(x / 18)); for (auto &h : hall) h.init(x); stage.prepare(x); sag.prepare(x); dice.s = 0x51b7c3u; whim.s = 0x77a1f3u; for (int k = 0; k < K; ++k) { const float q = std::min(4.9999f, std::log2(1.f + k)); knotI[k] = (int)q; knot[k] = q - (int)q; } rev.init(x); guard.prepare(x, .7f); }
+    void prepare(float x) { sr = x; blow_.resize(N); for (int i = 0; i < N; ++i) blow_[(size_t)i].init(x, (uint32_t)(i * 37 + 11)); for (int i = 0; i < N; ++i) v[i].r.s = 0x2c7du * (uint32_t)(i * 37 + 11), v[i].pipe.init((int)(x / 18)); for (auto &h : hall) h.init(x); stage.prepare(x); sag.prepare(x); dice.s = 0x51b7c3u; whim.s = 0x77a1f3u; for (int k = 0; k < K; ++k) { const float q = std::min(4.9999f, std::log2(1.f + k)); knotI[k] = (int)q; knot[k] = q - (int)q; } rev.init(x); guard.prepare(x, .7f); }
     static int family(int in) { return in <= FLUGEL ? 0 : in == HORN ? 1 : in <= BASSBONE ? 2 : 3; }
     /* one of the beginnings nearest to this key and strength, not one of the last eight */
     int choose(int in, int key, float dyn) { const int fam = family(in); constexpr int M = 7; int b[M]; float c[M]; for (float &q : c) q = 1e9f; for (int &q : b) q = 0; int n = 0; for (int i = 0; i < NSTART; ++i) { if (START[i].fam != fam) continue; bool old = false; for (int q : recent) old |= q == i + 1; if (old) continue; const float x = std::fabs(START[i].key - key) / 4.f + std::fabs(START[i].dyn * .01f - dyn) * 9.f; if (n == M && c[M - 1] <= x) continue; int j = n < M ? n++ : M - 1; while (j > 0 && c[j - 1] > x) { c[j] = c[j - 1]; b[j] = b[j - 1]; --j; } c[j] = x; b[j] = i; }
@@ -89,7 +94,7 @@ struct Brass {
         if (in < 0) in = s.inst;
         ++clock; const float hz = mtof((float)key);
         if (s.mono) for (auto &p : v) if (p.on && p.in == in && (p.gate || p.tRel < (p.solo ? .055f : .03f))) {
-            if (p.solo && s.slide <= .01f) { begin(p, key, vel, ch); return; }
+            if (p.solo) { play(p, key, vel, ch); return; }
             const float now = p.fFrom * std::pow(p.f / p.fFrom, way(p)), held = p.tNote; const int leap = std::abs(key - p.key); const float low = clampf(std::pow(262.f / hz, .4f), .6f, 2.4f);
             p.gate = true; p.ch = ch; p.key = key; p.vel += (vel - p.vel) * .85f; colour(p, true); p.fFrom = now; p.f = hz; p.glide = p.x = 0; p.tNote = 0; p.leap = 12 * std::log2(hz / now);
             /* valves: the pitch snaps in 15-30 ms and the lips catch it, a wide leap crosses the overtones in between */
@@ -106,6 +111,7 @@ struct Brass {
         p->hA = hold(in); p->hB = hold(in); p->hp = (r.bi() * .5f + .5f) * 70; p->hq = 0; p->hx = 0; p->hs = r.bi() > 0 ? 1.f : -1.f; p->hs2 = 1; if (p->hs < 0) p->hp += 40;
         /* CLEAN UP: a low note above a lower one leaves the ground to it, so deep chords stay clear */
         p->cut = 0; if (s.cleanUp > 0 && key < 62) for (auto &q : v) if (&q != p && q.on && q.gate && q.key < key) { p->cut = s.cleanUp * std::min(1.f, (62 - key) / 12.f); break; }
+        if (p->solo) { auto &b = mine(*p); habits(*p, b); b.take(KINDS[in], MUTES[in][p->mute], s.metal); b.tune = TUNED[in]; b.begin(key, strength(*p), true); return; }
         colour(*p, false); std::memcpy(p->th, phases(in, (float)key), sizeof p->th); if (det != 0) for (int k = 0; k < K; ++k) p->th[k] += r.bi() * .5f;
         std::fill(p->a, p->a + K, 0.f); std::fill(p->to, p->to + K, 0.f);
         for (int k = 0; k < K; ++k) { p->w1[k] = r.bi() * .7f; p->w2[k] = 0; p->lag[k] = r.bi() * .05f; } }
@@ -147,8 +153,15 @@ float roll() { return whim.bi() * .5f + .5f; }
     static float way(const Lip &p) { const float y = sm(p.glide); return y; }
     /* the level (dB) of overtone k at strength d (0..1.08), on the measured curve and a little beyond it */
     static float curve(const Sheet &S, int k, float d) { const float s = S.lv[0][k], m = S.lv[1][k], l = S.lv[2][k]; if (d < .2f) return s - (m - s) * (.2f - d) * 1.2f; if (d < .55f) return s + (m - s) * (d - .2f) / .35f; return m + (l - m) * (d - .55f) / .4f; }
+    /* THE SOLOISTS: blown, not painted. See player.h and lips.h */
+    Blower &mine(const Lip &p) { return blow_[(size_t)(&p - v)]; }
+    float strength(const Lip &p) const { return clampf(.08f + .92f * blow(p.ch, p.vel) + p.who.dyn, 0, 1.05f); }
+    void habits(Lip &p, Blower &b) { const float own = p.in == HORN ? .35f : p.in >= TUBA ? .5f : 1.f; b.h = {s.tongue * clampf(2 - p.who.attack, .5f, 1.5f), s.slide, s.life, s.vib * own * p.who.vibD, s.vibHz, s.air * p.who.air, s.metal, s.knock}; b.vibR = p.who.vibR; b.cents = (p.det + p.who.tune) * .01f; b.bend = bent(p.ch); b.to = strength(p); }
+    void play(Lip &p, int key, float vel, int ch) { auto &b = mine(p); const bool cut = !p.gate; p.gate = true; p.key = key; p.vel = vel; p.ch = ch; p.tRel = 0; const Who w = chair(p.in, p.pan, false); p.who.dyn = w.dyn; const int from = b.moving ? b.nKey : b.key, leap = std::abs(key - from); habits(p, b); b.slurTo(key, strength(p), cut || leap == 0 || roll() < .55f * s.tongue * (.35f + vel) * (leap > 7 ? 1.2f : 1.f)); }
+    void blown(Lip &p) { auto &b = mine(p); const float dt = CB / sr; p.t += dt; if (!p.gate) p.tRel += dt; habits(p, b); if (!p.gate && b.gate && p.tRel > p.who.off && p.t > .06f) b.release(); for (int i = 0; i < CB; ++i) { p.tail *= .996f; p.buf[i] = p.gain * .30f * b.tick() + p.tail; } p.env = p.gate ? 1.f : .5f * std::exp(-p.tRel * 8); p.last = p.buf[CB - 1]; if (!b.on) p.on = false; }
     void block(Lip &p) {
         const float dt = CB / sr; if (p.late > 0) { p.late -= dt; std::fill(p.buf, p.buf + CB, 0.f); return; }
+        if (p.solo) { blown(p); return; }
         auto &r = p.r; p.t += dt; p.tNote += dt; if (!p.gate) p.tRel += dt; const float low = lowness(p.f), life = .35f + 1.3f * s.life; auto dec = [&](float &x, float tau) { x *= std::exp(-dt / tau); };
         const float want = p.solo ? clampf(blow(p.ch, p.vel) + p.who.dyn, 0, 1.08f) : blow(p.ch, p.vel); if (p.sh.on) move(p, dt, std::sqrt(low)); p.dyn += (want - p.dyn) * (1 - std::exp(-dt / .025f)); const float loud = clampf(p.dyn, 0, 1);
         const bool held = p.gate || (p.solo && (p.t < .10f || p.tRel < p.who.off));   /* no tongue is shorter than that */
