@@ -15,6 +15,8 @@ The owner's own reference folder on his desktop (`BLECHLE`: Posaune 1-3, Trompet
 - `tools/userbone.py` finds the notes, attacks, endings and colours; `tools/goals.py` turns them into goals for `fit_lips.py`; then `kinds.py`.
 
 ## Learned
+- **Round 5 was rejected outright (worst so far) although every average got closer.** Averages do not hear a frozen tone: held notes moved by 0.03 dB where real players move by 0.4-3 dB (the noise clean-up had removed it). Now `alive()` in player.h, by instrument. Always check the life of held notes, not only colour, and compare with the same room around both.
+- Open question to the owner: A real / B round 3 / C now. If C is not clearly better than B: say so and offer real CC0 samples for the soloists instead of another round of tuning.
 - What real players do: the fundamental is strong (the sample library lost it); notes begin DARK and open within 80 ms; trumpet notes grow by 3-5 dB; the trombone's arm leaves early and drags the old note along, a soft tongue (50 ms, 15 dB), lands beside the note and swings in; horn and tuba play arches; the tuba has nothing above 1 kHz; no vibrato on the trombone; breath is heard between phrases; a brass orchestra is uncorrelated left to right above 80 Hz.
 - The recordings are all of middle strength: soft and loud colours come from a tilt tied to the breath (`tiltG`), check that loud stays brighter.
 - Church look rejected, night city (1989 film mood, no emblem or figure) accepted. Choir accepted: "exactly the style".
