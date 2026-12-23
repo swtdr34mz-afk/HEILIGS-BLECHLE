@@ -70,7 +70,7 @@ def panel():
     me=bpy.data.meshes.new('v'); bm=bmesh.new(); bmesh.ops.create_grid(bm,x_segments=400,y_segments=20,size=1)
     for v in bm.verts: xx,yy=v.co.x*7.14,v.co.y*.32; v.co=Vector((xx,yy+q[1]+.0,.045+.008*math.sin(xx*3.1)*math.sin(yy*9+xx)))
     bm.to_mesh(me); bm.free(); link(me,'velvet',velvet,smooth=True)
-    for x,w in ((192,2.60),(1290,3.22)):
+    for x,w in ((192,2.60),(1278,3.22)):
         q=U(x,661); slab(rr(*q,w,.48,.09),[rr(*q,w-.18,.32,.05)],.05,.19,chrome,.025); box(q[0],q[1],.06,w-.14,.36,.05,gap,0)
     text('HEILIGS BLECHLE',750,661,.085,.36,'BigShoulders-ExtraBold',letter,ext=.012,bev=.0035,sp=1.42)
     # the deck
@@ -131,7 +131,7 @@ elif what=='knob':
     for k in (range(n) if len(sys.argv)<6 else map(int,sys.argv[5:])): e.rotation_euler[2]=math.radians(135-270*k/(n-1)); go(f'{out}/knob{k:02d}.png',spp)
 # ---- the mixer of the ENSEMBLE: it takes the place of the window (1400 x 576 units from 50,44); shared with src/PluginEditor.cpp
 elif what in('mixer','cap'):
-    MX=(175,525,875,1225); NAMES=('TUBA','TROMBONE','FRENCH HORN','TRUMPET'); Y0,Y1=226,472; W_=lambda x,y:(50+x,44+y)
+    MX=(175,525,875,1225); NAMES=('TUBA','TROMBONE','FRENCH HORN','TRUMPET'); Y0,Y1=246,472; W_=lambda x,y:(50+x,44+y)
     if what=='mixer':
         q=U(750,332); slab(rr(*q,14.2,5.96,.13),[rr(*U(*W_(x,110)),1.66,1.66,.829,24) for x in MX]+[rr(*U(*W_(x,(Y0+Y1)/2)),.085,(Y1-Y0+44)/100,.042) for x in MX],-.3,.0,gren,.012); box(q[0],q[1],-.5,14.4,6.2,.05,gap,0)
         for x in MX:
@@ -141,7 +141,7 @@ elif what in('mixer','cap'):
                 y=Y1-(db+30)/36*(Y1-Y0); big=db in(0,); e=U(*W_(x,y))
                 for sx in (-1,1): box(e[0]+sx*(.37+(.05 if big else 0)),e[1],.002,.20 if big else .12,.018 if big else .012,.004,silver,0)
                 if db not in(3,-3): text({-30:'OFF',0:'0'}.get(db,('+' if db>0 else '')+str(db)),W_(x,y)[0]-66,W_(x,y)[1],.004,.15,'Barlow-SemiBold',silver,'RIGHT')
-            n=NAMES[MX.index(x)]; text(n,W_(x,516)[0],W_(x,516)[1],.004,.20,'Barlow-Bold',silver,sp=1.08)
+            n=NAMES[MX.index(x)]; text(n,W_(x,522)[0],W_(x,522)[1],.004,.20,'Barlow-Bold',silver,sp=1.08)
         for x in (350,700,1050): e=U(*W_(x,270)); box(e[0],e[1],.002,.012,4.3,.004,dim,0)
         for x,y in ((22,22),(1378,22),(22,554),(1378,554)): screw(*W_(x,y),0,edge)
         lights(); camera(*U(750,332),14,5.76,200); go(f'{out}/mixer.png',spp)

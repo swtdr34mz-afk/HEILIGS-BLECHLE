@@ -37,7 +37,7 @@ public:
     void paint(juce::Graphics &) override;
     bool hitTest(int, int) override;
     void tick(float dt);
-    static constexpr int TOP = 226, BOTTOM = 472; static int x(int which) { return 175 + 350 * which; }
+    static constexpr int TOP = 246, BOTTOM = 472; static int x(int which) { return 175 + 350 * which; }
 private:
     float at() const; const int which; Panel &panel; float meter = 0, meterShown = -1;
 };

@@ -14,7 +14,7 @@ const Colour AMBER(0xffffa94a), INK(0xffffc98a);      /* one light for everythin
 constexpr int YK = 818, FRAMES = 96, KNOB = 140;
 constexpr int rowK[11] = { SLIDE, TONGUE, METAL, BODY, LIFE, VIB, RATE, HALL, SIZE, TAPE, VOL };
 int col(int i) { return juce::roundToInt(50 + 1400.0 / 12 * (i + 0.5)); }
-const juce::Rectangle<int> WINDOW(50, 44, 1400, 576), DISPLAY(1139, 645, 302, 32), PREV(1139, 645, 34, 32), NEXT(1407, 645, 34, 32), SAVE(1357, 645, 50, 32), NAME(1173, 645, 184, 32);
+const juce::Rectangle<int> WINDOW(50, 44, 1400, 576), DISPLAY(1127, 645, 302, 32), PREV(1127, 645, 34, 32), NEXT(1395, 645, 34, 32), SAVE(1345, 645, 50, 32), NAME(1161, 645, 184, 32);
 /* a square picture made for the screen's pixels, put exactly on them (while the window is being resized it only stretches) */
 void exact(juce::Graphics &g, const juce::Image &im, const juce::Component &c)
 {
@@ -48,7 +48,7 @@ void Control::paint(juce::Graphics &g)
             { juce::Image::BitmapData o(made, juce::Image::BitmapData::writeOnly), x(A, juce::Image::BitmapData::readOnly), y(B, juce::Image::BitmapData::readOnly);
             for (int r = 0; r < madeFor; r++) { auto *d = o.getLinePointer(r); auto *s = x.getLinePointer(r); auto *t = y.getLinePointer(r);
                 for (int c = 0; c < madeFor * 4; c += 4) { const int al = t[c + juce::PixelARGB::indexA]; for (int k = 0; k < 4; k++) { const int v = (s[c + k] * (256 - m) + t[c + k] * m) >> 8; d[c + k] = (uint8_t)(k == juce::PixelARGB::indexA ? v : juce::jmin(al, v * u >> 8)); } } } }
-            wear(madeFor);
+            wear(madeFor); made = pics::finished(made);
         }
         exact(g, made, *this);
     }
@@ -117,8 +117,8 @@ void Pearl::mouseDown(const juce::MouseEvent &e)
 namespace { struct Bell { float x, y, r; int inst; }; const Bell BELL[City::BELLS] = { { 700, 330, 206, CHOIR }, { 338, 400, 150, hb::flow::TUB }, { 1062, 400, 150, hb::flow::HRN }, { 115, 246, 106, hb::flow::TPT }, { 1285, 246, 106, hb::flow::TBN }, { 1295, 480, 78, ENSEMBLE }, { 105, 480, 78, ENSEMBLE }, { 398, 176, 56, ENSEMBLE } };
 /* the lit windows of the machine: middle, half width, half height */
 const float LIGHTS[][4] = { { 228, 152, 8, 31 }, { 260, 144, 8, 39 }, { 1172, 152, 8, 31 }, { 1140, 144, 8, 39 }, { 210, 519, 6, 31 }, { 1190, 519, 6, 31 }, { 1002, 178, 8, 30 }, { 1030, 169, 8, 39 }, { 1058, 178, 8, 30 } }; }
-City::City(Panel &p) : panel(p) { setOpaque(true); for (int i = 0; i < NMIX; i++) { auto *f = faders.add(new Fader(p, i)); f->setBounds(Fader::x(i) - 48, 206, 154, 290); addChildComponent(f); } }
-void City::fit(int w, int h) { night = pics::image(pics::sized("night_jpg", w, h)); deck = pics::image(pics::sized("mixer_jpg", w, h)); repaint(); }
+City::City(Panel &p) : panel(p) { setOpaque(true); for (int i = 0; i < NMIX; i++) { auto *f = faders.add(new Fader(p, i)); f->setBounds(Fader::x(i) - 48, 190, 154, 340); addChildComponent(f); } }
+void City::fit(int w, int h) { night = pics::finished(pics::image(pics::sized("night_jpg", w, h))); deck = pics::finished(pics::image(pics::sized("mixer_jpg", w, h))); repaint(); }
 void City::mixer(bool open) { if (open == mix) return; mix = open; for (auto *f : faders) f->setVisible(open); hover = -1; repaint(); }
 int City::who(juce::Point<int> p) { for (auto &b : BELL) if (p.toFloat().getDistanceFrom({ b.x, b.y }) < b.r) return b.inst; return -1; }
 void City::mouseMove(const juce::MouseEvent &e)
@@ -180,19 +180,19 @@ void City::paint(juce::Graphics &g)
 
 Fader::Fader(Panel &p, int w) : Control(p, MIXTUB + w), which(w), panel(p) {}
 float Fader::at() const { return (float)BOTTOM - panel.proc.param(param)->getValue() * (BOTTOM - TOP) - (float)getY(); }
-bool Fader::hitTest(int x, int y) { return std::abs(x - 48) < 26 && std::abs((float)y - at()) < 42; }
+bool Fader::hitTest(int x, int y) { return std::abs(x - 48) < 26 && std::abs((float)y - at()) < 37; }
 void Fader::tick(float dt)
 {
     const float in = juce::jlimit(0.0f, 1.0f, (juce::Decibels::gainToDecibels(panel.proc.level(mixOf(which)), -60.0f) + 34) / 44); meter = in > meter ? in : juce::jmax(in, meter - dt * 0.9f); const float v = panel.proc.param(param)->getValue();
-    if (std::abs(v - drawn) > 1e-5f) { drawn = v; repaint(); panel.repaintDisplay(param); } if (std::abs(meter - meterShown) > 0.012f || (meter == 0 && meterShown != 0)) { meterShown = meter; repaint(134, 14, 20, 262); }
+    if (std::abs(v - drawn) > 1e-5f) { drawn = v; repaint(); panel.repaintDisplay(param); } if (std::abs(meter - meterShown) > 0.012f || (meter == 0 && meterShown != 0)) { meterShown = meter; repaint(134, TOP - getY() - 6, 20, BOTTOM - TOP + 16); }
     if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) repaint();
 }
 void Fader::paint(juce::Graphics &g)
 {
     const int n = 20; const float top = (float)(TOP - getY()), h = (float)(BOTTOM - TOP) / n;      /* the meter: twenty small lamps behind the metal, lit from below */
     for (int i = 0; i < n; i++) { const float on = juce::jlimit(0.0f, 1.0f, meterShown * n - (float)i); const juce::Rectangle<float> r(140, top + (float)(n - 1 - i) * h + 2.2f, 8, h - 4.4f); g.setColour(Colour(0xff050505)); g.fillRoundedRectangle(r.expanded(1), 2); g.setColour(Colour(0xff3a2412)); g.fillRoundedRectangle(r, 1.6f); if (on > 0) { g.setColour(Colour(0xffff8a2c).withAlpha(0.20f * on)); g.fillRoundedRectangle(r.expanded(3, 2), 3); g.setColour((i > 17 ? Colour(0xffff6a2c) : Colour(0xffffb45c)).withAlpha(on)); g.fillRoundedRectangle(r, 1.6f); g.setColour(Colour(0xfffff0d0).withAlpha(0.55f * on)); g.fillRoundedRectangle(r.reduced(2.2f, 2.4f), 1); } }
-    if (const auto &c = panel.caps; c.isValid()) { const int q = c.getHeight(); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality); g.setOpacity(1); const float s = 130; g.drawImage(c, juce::roundToInt(48 + 5 - s / 2), juce::roundToInt(at() + 5 - s / 2), (int)s, (int)s, which * q, 0, q, q); }
-    if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) { g.setColour(AMBER); g.drawRoundedRectangle(juce::Rectangle<float>(48 - 27, at() - 43, 54, 86), 6, 2); }
+    if (const auto &c = panel.caps; c.isValid()) { const int q = c.getHeight(); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality); g.setOpacity(1); const float s = 106; g.drawImage(c, juce::roundToInt(48 + 5 - s / 2), juce::roundToInt(at() + 5 - s / 2), (int)s, (int)s, which * q, 0, q, q); }
+    if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) { g.setColour(AMBER); g.drawRoundedRectangle(juce::Rectangle<float>(48 - 27, at() - 38, 54, 76), 6, 2); }
 }
 
 Panel::Panel(BlechleProcessor &p) : proc(p), window(*this)
@@ -205,7 +205,7 @@ Panel::Panel(BlechleProcessor &p) : proc(p), window(*this)
     pearl(SAG, 0, { 450, 661 }, { 420, 629, 96, 64 }); pearl(CLEAN, 1, { 1050, 661 }, { 984, 629, 96, 64 });
     for (int i = 0; i < 11; i++) { auto *c = controls.add(new Control(*this, rowK[i])); c->setBounds(col(i + 1) + 7 - KNOB / 2, YK + 7 - KNOB / 2, KNOB, KNOB); addAndMakeVisible(c); }
     help.withManual(kManual, "HEILIGS BLECHLE"); help.setBounds(244, 647, 28, 28); addAndMakeVisible(help); kofi.setBounds(280, 647, 28, 28); addAndMakeVisible(kofi);
-    tag = pics::load("swtdr34mztag_png"); caps = pics::load("caps_png");
+    tag = pics::load("swtdr34mztag_png"); caps = pics::finished(pics::load("caps_png"));
     entry.setBounds(NAME.reduced(2, 2)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff17130a)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry);
@@ -231,7 +231,7 @@ void Panel::fit(double s, double near)
 void Panel::make(Look &l, double s)
 {
     auto at = [s](int v) { return juce::jmax(1, juce::roundToInt(v * s)); }; l.px = s; auto &knob = l.knob;
-    l.back = pics::image(pics::sized("panel_jpg", at(W), at(H)));
+    l.back = pics::finished(pics::image(pics::sized("panel_jpg", at(W), at(H))));
     const int knobSize = l.knobSize = at(KNOB); knob.clear(); for (int i = 0; i < FRAMES; i++) knob.emplace_back(juce::Image::ARGB, knobSize, knobSize, true, juce::SoftwareImageType());
     const auto sheet = pics::unpack(pics::load("knobs_jpg")), mask = pics::unpack(pics::load("knobs_alpha_png")); const int q = mask.w;
     auto put = [&](const std::vector<uint8_t> &src, int from, juce::Image &to) {      /* RGBA, premultiplied, scaled */
@@ -336,7 +336,7 @@ BlechleEditor::BlechleEditor(BlechleProcessor &p) : AudioProcessorEditor(p), pan
     s = juce::jlimit(0.4, 2.0, s); setSize(juce::roundToInt(Panel::W * s), juce::roundToInt(Panel::H * s)); ready = true; sharp();
     tips = std::make_unique<swtd::Tips>(this, "heiligs-blechle", kTips);
     tips->setFinder([this](juce::Component &c, juce::Point<int> at) {
-        swtd::Found f; if (auto *k = dynamic_cast<hb_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
+        swtd::Found f; if (auto *k = dynamic_cast<hb_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = k->param == VIB ? "DEPTH" : DEF[k->param].name; }
         else if (auto *b = dynamic_cast<hb_ui::Pearl *>(&c)) f.label = b->param == MPE || b->param == SAG || b->param == CLEAN ? juce::String(DEF[b->param].name) : shownAs(b->param, (float)b->value);
         else if (&c == &panel.window) f.label = juce::roundToInt(proc.value(INST)) == ENSEMBLE && (panel.window.mixing() || City::tab().contains(at)) ? "MIXER" : "THE BELLS";
         else if (&c == &panel) f.label = panel.at(at);

@@ -7,6 +7,7 @@
  *   HELD          83 held notes as curves: what a real embouchure does while nothing seems to happen. */
 #pragma once
 #include "room.h"
+#include <array>
 namespace hb
 {
 #include "measured.inc"
@@ -16,6 +17,7 @@ static const char *const BRASS[NBRASS] = {"TRUMPET", "FLUGELHORN", "FRENCH HORN"
 static const int BLO[NBRASS] = {52, 52, 34, 38, 29, 34, 28, 21}, BHI[NBRASS] = {87, 84, 78, 72, 65, 70, 62, 55};
 enum { M_OPEN, M_STRAIGHT, M_HARMON, NMUTE };
 constexpr int K = 96, CB = 64;
+inline const std::array<float, K> LOG2K = [] { std::array<float, K> q{}; for (int k = 0; k < K; ++k) q[(size_t)k] = std::log2(1.f + k); return q; }();      /* (made when the plugin is loaded, never while it plays) */
 inline float sm(float x) { x = clampf(x, 0, 1); return x * x * (3 - 2 * x); }
 inline float dbg(float x) { return std::exp(x * .11512925f); }
 struct Sheet { float lv[3][K]; };
@@ -184,7 +186,7 @@ float roll() { return whim.bi() * .5f + .5f; }
         const float d = clampf((p.solo ? bright(p.dyn, p.in) : p.dyn) + body / 20 * (p.solo ? 1.9f : 1.5f), 0, 1.12f), level = (p.solo ? -20 + 19 * p.dyn : -23 + 22 * p.dyn) + body - gapNow, m = sm(p.x), hz = p.sh.on ? mtof(p.sh.semis) : p.fFrom * std::pow(p.f / p.fFrom, way(p)), nyq = std::min(16500.f, sr * .44f), metal = (s.metal - .5f) * 5.f, e = std::max(p.env, 1e-5f), le = 8.685890f * std::log(e);
         static const float FIZZ[NBRASS] = {1.f, .7f, .32f, .7f, .8f, .55f, .85f, .85f};
         const float calm = 1.75f - .85f * loud, rough = p.solo ? clampf(170.f / hz, .10f, .60f) : 1.f, fizz = life * FIZZ[p.in] * (.35f + .65f * loud) * rough, sheen = -life * .30f * p.fizz * FIZZ[p.in] * rough + (p.solo ? .32f * gapNow - .75f * p.glow * (1 - .8f * std::min(1.f, p.gap / 6)) - p.who.tilt - (p.in == HORN ? 2.1f * p.horn * (.45f + .7f * loud) - .85f * sm((p.t - .10f) / .25f) : .8f * p.horn) : 0.f), vibHigh = p.solo ? 3.2f * sv * vb : 0.f;
-        const float k1 = std::exp(-dt * 7), k2 = std::exp(-dt * 45); static const auto lg = [] { std::vector<float> q(K); for (int k = 0; k < K; ++k) q[(size_t)k] = std::log2(1.f + k); return q; }();
+        const float k1 = std::exp(-dt * 7), k2 = std::exp(-dt * 45); const auto &lg = LOG2K;
         for (int k = 0; k < K; ++k) {
             const float h = hz * (k + 1); if (h > nyq) { p.to[k] = 0; continue; }
             p.w1[k] = p.w1[k] * k1 + r.bi() * .17f; p.w2[k] = p.w2[k] * k2 + r.bi() * .40f;

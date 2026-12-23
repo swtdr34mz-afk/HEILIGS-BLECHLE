@@ -1,6 +1,6 @@
 # HEILIGS BLECHLE - handoff
 
-Brass plugin. Soloists: recorded notes moved by a player. DEEP CHOIR: computed. Branch `test/first-sound`, PR with `test` + `hold` (Windows only) until the owner has played it.
+Brass plugin. Soloists: recorded notes moved by a player. DEEP CHOIR: computed. Work on a branch, PR into main.
 
 ## Approved, do not change
 - DEEP CHOIR (`dsp/brass.h`, `Knobs::choir`): the signature. In the plugin within about 2 dB of the approved example (`hb_test shots choir.raw` against `demos.d2`).
@@ -35,9 +35,10 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 - TAPE (`dsp/tape.h`, `tools/tape_test.cpp`): .4 in INIT, ENSEMBLE, NIGHT TRUMPET, 0 in DEEP CHOIR (stays as approved). STAGE is gone, HALL brings it along.
 
 ## Open
-1. The owner's verdict on test version 3, and whether DEEP CHOIR also wants TAPE.
-2. No recordings yet for flugelhorn, euphonium, bass trombone, mutes.
-3. Before release: homepage card and manual page with credit, unremarkable check on Mac and Linux, independent reviewer, release note with `[major]`.
+- Version 1.0 released on 24 Dec 2026 (approved: "can go out"). Homepage card and manual: `heiligs-blechle` in the website repo.
+- DEEP CHOIR with TAPE by default? The owner has not said yet.
+- No recordings yet for flugelhorn, euphonium, bass trombone, mutes.
+- Finished pictures go through `pics::finished()`, else Windows sends them to the graphics card again for every frame.
 
 ## Learned
 - **Round 5 was rejected outright (worst so far) although every average got closer.** Averages do not hear a frozen tone: held notes moved by 0.03 dB where real players move by 0.4-3 dB (the noise clean-up had removed it). Now `alive()` in player.h, by instrument. Always check the life of held notes, not only colour, and compare with the same room around both.
