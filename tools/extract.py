@@ -11,7 +11,7 @@ def col(q):
         a=max(1,last//2);x=np.log2(np.arange(a,last)+1.);sl=np.clip(np.polyfit(x,L[a:last],1)[0] if last-a>2 else -24,-60,-18);ref=np.mean(L[max(0,last-3):last]);L[last:]=ref+sl*np.log2((np.arange(last,K)+1.)/last)
     z=q['A'][:n][:,s];rel=z*np.exp(-1j*np.arange(1,n+1)[:,None]*np.angle(z[0]));th=np.zeros(K);th[:n]=np.angle((rel/np.abs(rel).clip(1e-12)).mean(1))
     return np.maximum(L-10*np.log10((10**(L/10)).sum()),-110),th
-SETS={'TPT':('TPT','TPV'),'TPH':('TPH',),'TPS':('TPS',),'HRN':('HRN',),'HRM':('HRM',),'TBN':('TBN','TBV'),'TUB':('TUB',)}
+SETS={'TPT':('TPT','TPV'),'TPH':('TPH',),'TPS':('TPS',),'HRN':('HRN',),'HRM':('HRM',),'TBN':('TBN','TBV'),'TUB':('TUB',),'OLD':('OTB',)}
 for nm,src in SETS.items():
     D={}
     for q in r:
