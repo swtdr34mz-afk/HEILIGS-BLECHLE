@@ -19,7 +19,7 @@ else:
 keys=sorted({k for k,_ in T})
 def finger(key):
     b=(99,)
-    for d in range(7):
+    for d in range(12):
         for n in range(2,14):
             if n in(7,11,13): continue
             off=abs(SET[3]+12*np.log2(n)-d-key)

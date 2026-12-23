@@ -12,7 +12,7 @@ constexpr int NB = 11; constexpr float BAND[NB] = {90, 180, 300, 450, 650, 900, 
 struct Kind { lips::Make m; float a, g1, g2, g3, gain; bool slide, thumb; float heavy; float eq[NB]; };
 struct Tuned { float off[4], lev[4]; };   /* by breath: semitones above the plain resonance, loudness of the bare tone in dB */
 struct Bq { float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0; void peak(float f, float db, float q, float sr) { const float A = std::pow(10.f, db / 40), w = TAU * std::min(f, sr * .45f) / sr, al = std::sin(w) / (2 * q), c = std::cos(w), n = 1 / (1 + al / A); b0 = (1 + al * A) * n; b1 = -2 * c * n; b2 = (1 - al * A) * n; a1 = b1; a2 = (1 - al / A) * n; } float run(float x) { const float y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; } void clear() { x1 = x2 = y1 = y2 = 0; } };
-constexpr float URGE = 1.4f, KICK = 1.15f;
+constexpr float URGE = 1.4f, KICK = .85f;
 struct Habits { float tongue = .6f, slide = .5f, life = .5f, vib = .2f, vibHz = 5, air = .4f, metal = .5f, knock = .5f; };
 struct Blower {
     static constexpr int STEP = 16;
@@ -70,7 +70,7 @@ struct Blower {
         /* the ear */
         const float target = mtof((float)key + bend + cents + .35f * vib); if (!moving && gate && seen > 3 && tn > .035f && hz > 20) { const float c = 12 * std::log2(target / hz); if (std::fabs(c) < 1.6f) { const float q = dt / (tn < .25f ? .05f : .16f); ear = clampf(ear + c * q, -1.6f, 1.6f); } }
         const float o = offset(moving && mt > lt1 ? nKey : key, dyn) ; const int m = moving && mt > .5f * (lt0 + lt1) ? nPart : part;
-        const float gm = k->m.open + ground - o + ear + bend + cents + .28f * vib; { const float per = 1 / target, q = gate ? std::max(0.f, tn - restAt * (t < .2f)) : 9.f; v.urge = t < .25f ? URGE * eager(part) * std::exp(-q / (.012f + 1.5f * per)) : 0; } fit(gm); v.aim = m; v.hold = grip(m); v.tube(gm + just, loss); if (!kicked && t >= restAt) { kicked = true; v.kick(KICK * (part <= 2 ? 1.7f : part >= 7 ? .55f : 1.f) * (.6f + .5f * h.tongue) * (.5f + dyn), target); } v.wl = TAU * mtof(lipKey - o + ear + bend + cents + .35f * vib) * ratio(m); }
+        const float gm = k->m.open + ground - o + ear + bend + cents + .28f * vib; { const float per = 1 / target, q = gate ? std::max(0.f, tn - restAt * (t < .2f)) : 9.f; v.urge = t < .25f ? URGE * eager(part) * std::exp(-q / (.012f + 1.5f * per)) : 0; } fit(gm); v.aim = m; v.hold = grip(m); v.tube(gm + just, loss); if (!kicked && t >= restAt) { kicked = true; v.kick(KICK * (k->heavy > 1.6f ? 1.4f : 1.f) * (part <= 2 ? 1.7f : part >= 7 ? .55f : 1.f) * (.6f + .5f * h.tongue) * (.5f + dyn), target); } v.wl = TAU * mtof(lipKey - o + ear + bend + cents + .35f * vib) * ratio(m); }
     /* high up the partials crowd together: the lips have to aim closer */
     float ratio(int m) const { return 1 - (1 - k->a) * std::min(1.f, 4.5f / (float)m); }
     static float eager(int m) { return m <= 2 ? 2.6f : m == 3 ? 1.25f : m >= 7 ? .45f : 1.f; }
