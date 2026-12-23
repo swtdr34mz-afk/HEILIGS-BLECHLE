@@ -8,18 +8,18 @@
 #include "SwtdMidiLearn.h"
 
 namespace hbp {
-enum Param { INST, MODE, SLIDE, TONGUE, METAL, BODY, LIFE, VIB, RATE, STAGE, HALL, SIZE, VOL, MPE, NPARAM };
+enum Param { INST, MODE, SLIDE, TONGUE, METAL, BODY, LIFE, VIB, RATE, STAGE, HALL, SIZE, VOL, MPE, SAG, CLEAN, NPARAM };
 /* 0..3 the soloists (flow.h, recorded notes), then two groups: DEEP CHOIR (brass.h, computed, never changes) and
  * ENSEMBLE (tuba, trombones, horns, trumpets over the keyboard) */
 enum { CHOIR = hb::flow::NINST, ENSEMBLE, NINSTR };
 inline const char *instName(int i) { return i < CHOIR ? hb::flow::NAME[i] : i == CHOIR ? "DEEP CHOIR" : "ENSEMBLE"; }
 juce::String shownAs(int param, float value);
-inline bool ofTheSound(int p) { return p != VOL && p != MPE; }
+inline bool ofTheSound(int p) { return p != VOL && p != MPE && p != SAG; }
 struct Def { const char *id, *name; float lo, hi, def; };
 inline const Def DEF[NPARAM] = {
     { "inst", "INSTRUMENT", 0, NINSTR - 1, hb::flow::TPT }, { "mode", "MODE", 0, 1, 0 },
     { "slide", "SLIDE", 0, 1, .5f }, { "tongue", "TONGUE", 0, 1, .5f }, { "metal", "METAL", 0, 1, .5f }, { "body", "BODY", 0, 1, .5f }, { "life", "LIFE", 0, 1, .5f },
-    { "vib", "VIBRATO", 0, 1, .2f }, { "rate", "RATE", 3, 7, 5.f }, { "stage", "STAGE", 0, 1, .3f }, { "hall", "HALL", 0, 1, .18f }, { "size", "SIZE", 0, 1, .46f }, { "vol", "VOLUME", -30, 12, 0 }, { "mpe", "MPE", 0, 1, 1 } };
+    { "vib", "VIBRATO", 0, 1, .2f }, { "rate", "RATE", 3, 7, 5.f }, { "stage", "STAGE", 0, 1, .18f }, { "hall", "HALL", 0, 1, .08f }, { "size", "SIZE", 0, 1, .46f }, { "vol", "VOLUME", -30, 12, 0 }, { "mpe", "MPE", 0, 1, 1 }, { "sag", "SAG", 0, 3, 2 }, { "clean", "CLEAN UP", 0, 1, 1 } };
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };
 inline const std::vector<Preset> &presets()
@@ -27,8 +27,8 @@ inline const std::vector<Preset> &presets()
     static const std::vector<Preset> p {
         { "INIT", {} },
         { "DEEP CHOIR", { { INST, CHOIR }, { MODE, 1 }, { TONGUE, .35f }, { LIFE, .6f }, { VIB, .12f }, { STAGE, .55f }, { HALL, .32f }, { SIZE, .52f } } },
-        { "ENSEMBLE", { { INST, ENSEMBLE }, { MODE, 1 }, { STAGE, .55f }, { HALL, .30f }, { SIZE, .54f }, { VIB, .1f } } },
-        { "NIGHT TRUMPET", { { INST, hb::flow::TPT }, { TONGUE, .3f }, { METAL, .35f }, { BODY, .65f }, { VIB, .4f }, { HALL, .42f }, { SIZE, .62f } } } };
+        { "ENSEMBLE", { { INST, ENSEMBLE }, { MODE, 1 }, { STAGE, .40f }, { HALL, .18f }, { SIZE, .52f }, { VIB, .1f } } },
+        { "NIGHT TRUMPET", { { INST, hb::flow::TPT }, { TONGUE, .3f }, { METAL, .35f }, { BODY, .65f }, { VIB, .4f }, { HALL, .30f }, { SIZE, .60f } } } };
     return p;
 }
 }

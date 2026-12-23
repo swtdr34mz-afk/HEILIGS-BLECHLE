@@ -2,11 +2,14 @@
  * Copyright (C) 2026 swtdr34mz (HEILIGS BLECHLE) */
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "WindowSize.h"
 using namespace hbp;
 
 juce::String hbp::shownAs(int p, float v)
 {
     if (p == INST) return instName(juce::jlimit(0, NINSTR - 1, juce::roundToInt(v)));
+    if (p == SAG) { const char *n[] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
+    if (p == CLEAN) return v > .5f ? "ON" : "OFF";
     if (p == MODE) return v > .5f ? "POLY" : "SOLO";
     if (p == MPE) return v > .5f ? "ON" : "OFF";
     if (p == VOL) return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB";
@@ -18,7 +21,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BlechleProcessor::layout()
     juce::AudioProcessorValueTreeState::ParameterLayout l;
     for (int p = 0; p < NPARAM; p++) {
         auto &d = DEF[p]; const juce::ParameterID id { d.id, 1 }; const auto name = juce::String(d.name).toLowerCase();
-        if (p == INST || p == MODE || p == MPE) { juce::StringArray a; for (int i = 0; i <= (int)d.hi; i++) a.add(shownAs(p, (float)i)); l.add(std::make_unique<juce::AudioParameterChoice>(id, name, a, (int)d.def)); continue; }
+        if (p == INST || p == MODE || p == MPE || p == SAG || p == CLEAN) { juce::StringArray a; for (int i = 0; i <= (int)d.hi; i++) a.add(shownAs(p, (float)i)); l.add(std::make_unique<juce::AudioParameterChoice>(id, name, a, (int)d.def)); continue; }
         l.add(std::make_unique<juce::AudioParameterFloat>(id, name, juce::NormalisableRange<float>(d.lo, d.hi), d.def, juce::AudioParameterFloatAttributes()
             .withStringFromValueFunction([p](float v, int) { return shownAs(p, v); })
             .withValueFromStringFunction([p](const juce::String &t) { return t.getFloatValue() * (p == VOL || p == RATE ? 1.f : .01f); })));
@@ -29,6 +32,7 @@ BlechleProcessor::BlechleProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), apvts(*this, nullptr, "BLECHLE", layout())
 {
     for (int p = 0; p < NPARAM; p++) { params[p] = apvts.getParameter(DEF[p].id); raw[p] = apvts.getRawParameterValue(DEF[p].id); }
+    if (const int k = juce::jlimit(0, 3, winsize::kept("sag", 2)); k != 2) params[SAG]->setValueNotifyingHost((float)k / 3.f);      /* it belongs to the way one plays: a new window starts with it */
 }
 bool BlechleProcessor::isBusesLayoutSupported(const BusesLayout &l) const { auto o = l.getMainOutputChannelSet(); return o == juce::AudioChannelSet::mono() || o == juce::AudioChannelSet::stereo(); }
 void BlechleProcessor::prepareToPlay(double sr, int block)
@@ -44,8 +48,8 @@ void BlechleProcessor::controls()
 {
     auto g = [](float &a, float b) { a += (b - a) * .10f; }; const bool fingers = value(MPE) > .5f;
     g(exprNow, juce::jlimit(0.f, 1.f, cc2 * cc11)); g(hall, value(HALL)); g(size, value(SIZE)); g(stage, value(STAGE));
-    gainTo = (instNow == CHOIR ? .1f : instNow == ENSEMBLE ? .066f : polyNow ? .080f : .165f);      /* so that chords still pass the guard */
-    auto &s = band.s; g(s.slide, value(SLIDE)); g(s.tongue, value(TONGUE)); g(s.metal, value(METAL)); g(s.body, value(BODY)); g(s.life, value(LIFE)); g(s.vib, juce::jmin(1.2f, value(VIB) + wheel * .8f)); g(s.vibHz, value(RATE)); band.expr = exprNow; band.push = press1; band.mpe = fingers;
+    gainTo = (instNow == CHOIR ? .1f : instNow == ENSEMBLE ? .080f : polyNow ? .092f : .165f);      /* so that chords still pass the guard */
+    auto &s = band.s; g(s.slide, value(SLIDE)); g(s.tongue, value(TONGUE)); g(s.metal, value(METAL)); g(s.body, value(BODY)); g(s.life, value(LIFE)); g(s.vib, juce::jmin(1.2f, value(VIB) + wheel * .8f)); g(s.vibHz, value(RATE)); s.sag = value(SAG) / 3.f; s.clean = value(CLEAN) > .5f; choir.s.cleanUp = s.clean ? 1.f : 0.f; band.expr = exprNow; band.push = press1; band.mpe = fingers;
     /* the choir breathes together, slowly; pressure or a breath controller takes over */
     swell += 32.f / (float)getSampleRate() / 5.2f; if (swell >= 1) swell -= 1; bool any = false; for (auto &p : choir.v) any |= p.on; if (!any) swell = 0;
     auto &c = choir.s; g(c.metal, value(METAL)); g(c.tongue, value(TONGUE)); g(c.life, value(LIFE)); g(c.vib, juce::jmin(1.f, value(VIB) + wheel * .5f)); g(c.vibHz, value(RATE)); choir.expr = exprNow * (.86f + .18f * (.5f - .5f * std::cos(hb::TAU * swell))); choir.push = press1; choir.mpe = fingers; choir.bendAll = band.bendAll; for (int n = 0; n < 17; n++) { choir.press[n] = band.press[n]; choir.bend[n] = band.bend[n]; }
@@ -64,11 +68,12 @@ void BlechleProcessor::play(int n, float v, int ch)
         struct Part { int in; float pan, g; }; Part p[2]; int k = 2; using namespace hb;
         if (n < 37) { p[0] = { CONTRA, -.05f, 1.f }; p[1] = { TUBA, .12f, .8f }; } else if (n < 44) { p[0] = { TUBA, -.1f, .9f }; p[1] = { BASSBONE, .25f, .75f }; } else if (n < 52) { p[0] = { BASSBONE, .45f, .7f }; p[1] = { EUPHONIUM, -.35f, .8f }; }
         else if (n < 60) { p[0] = { TROMBONE, .55f, .6f }; p[1] = { HORN, -.5f, .8f }; } else { p[0] = { HORN, -.65f, .75f }; p[1] = { FLUGEL, .3f, .5f }; }
-        choir.noteOff(n); for (int i = 0; i < k; i++) choir.noteOn(n, juce::jlimit(.05f, 1.f, .43f + .45f * v + .03f * normal()), p[i].in, ch, normal() * 4.5f, std::abs(normal()) * .014f + .006f * (float)i, p[i].pan, p[i].g); }
+        const float sag = value(SAG) / 3.f, wait = sag * (.002f + .075f * band.next()) * (1.25f - .5f * v);      /* OFF: exactly the approved choir */
+        choir.noteOff(n); for (int i = 0; i < k; i++) choir.noteOn(n, juce::jlimit(.05f, 1.f, .43f + .45f * v + .03f * normal()), p[i].in, ch, normal() * 4.5f, wait * (i ? .7f + .6f * band.next() : 1.f) + std::abs(normal()) * .014f + .006f * (float)i, p[i].pan, p[i].g); }
     else if (instNow == ENSEMBLE) { using namespace hb::flow; band.off(n);
         auto one = [&](int in, float vel, float pan) { band.add(b, in, n, vel * v, ch, pan, normal() * 5, std::abs(normal()) * .009f); };
         if (n < 41) { one(TUB, 1, -.1f); if (n > 33) one(TBN, .72f, .35f); } else if (n < 53) { one(TBN, 1, .40f); one(n < 47 ? TUB : HRN, .72f, n < 47 ? -.1f : -.5f); } else if (n < 65) { one(HRN, 1, -.5f); one(TBN, .72f, .45f); } else { one(TPT, .95f, .18f); if (n < 77) one(HRN, .70f, -.5f); } }
-    else if (polyNow) { band.off(n); band.add(b, instNow, n, v, ch, (float)((n * 5) % 7) / 6 * .8f - .4f, normal() * 3, std::abs(normal()) * .005f); }
+    else if (polyNow) { band.off(n); band.add(b, instNow, n, v, ch, (float)((n * 5) % 7) / 6 * .8f - .4f, normal() * 1.5f, std::abs(normal()) * .005f); }
     else { press(n, v, ch); soloNote = n; band.solo(b, instNow, n, v, ch); }
 }
 void BlechleProcessor::stop(int n)

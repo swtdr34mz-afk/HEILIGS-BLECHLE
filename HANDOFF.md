@@ -22,8 +22,15 @@ Brass plugin. Soloists: recorded notes moved by a player. DEEP CHOIR: computed. 
 ## Examples for the owner
 One file at a time, say exactly what it is, single notes and bound notes, never an original recording, never the computed soloists again.
 
+## Test version 2 (the owner's notes on version 1)
+- Low notes came into tune late: a trumpet below key 52 now borrows trombone notes (`source`), and `dsp/onset.inc` (`tools/onset.py`) takes every recording's own way into tune out. Check: `tools/settle.py`.
+- Less shrill (1 to 3 kHz down), more edge (real overtones up, `edge()` exciter per player, METAL feeds it), drier (HALL .08, STAGE .18). Never lift the hiss: compare tone and noise above 3 kHz.
+- SAG (OFF, LIGHT, MEDIUM, HEAVY; default MEDIUM, remembered on the computer, not part of a sound): every note has its own delay, rise, curve, scoop, tongue and recording. Check: `tools/sag_test.py`. CL: only the lowest note keeps its full low end. With SAG OFF and CL on the DEEP CHOIR is exactly the approved one.
+- Balance: low players hold back when somebody plays above (`DUCK`), test 'right hand' in `hb_test`. DEEP CHOIR is left as approved.
+- DEEP CHOIR and ENSEMBLE: by the bells and the display, no buttons.
+
 ## Open
-1. The owner's verdict on the Windows test version (playing feel, transitions live, ENSEMBLE, light).
+1. The owner's verdict on test version 2.
 2. No recordings yet for flugelhorn, euphonium, bass trombone, mutes.
 3. Before release: homepage card and manual page with credit, unremarkable check on Mac and Linux, independent reviewer, release note with `[major]`.
 

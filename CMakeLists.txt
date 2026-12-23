@@ -111,7 +111,7 @@ if(HB_TOOLS)
         target_sources(${t} PRIVATE tools/${t}.cpp ${HB_SOURCES})
         target_include_directories(${t} PRIVATE ${HB_INCLUDES})
         target_compile_definitions(${t} PRIVATE ${HB_TOOL_DEFS})
-        target_link_libraries(${t} PRIVATE HBToolData juce::juce_audio_utils juce::juce_recommended_config_flags)
+        target_link_libraries(${t} PRIVATE HBToolData juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
     endforeach()
 endif()
 

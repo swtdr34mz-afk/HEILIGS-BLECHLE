@@ -86,7 +86,7 @@ void Control::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDet
 Pearl::Pearl(Panel &p, int pr, int v, juce::Point<int> at, juce::Rectangle<int> area) : param(pr), value(v), panel(p), centre(at) { setBounds(area); setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(shownAs(pr, (float)v)); }
 /* the groups are many players: POLY is lit, SOLO is the way back to one */
 bool Pearl::on() const { if (param == MODE && juce::roundToInt(panel.proc.value(INST)) >= CHOIR) return value == 1; return juce::roundToInt(panel.proc.value(param)) == value; }
-void Pearl::tick(float dt) { const float to = on() ? 1.0f : 0.0f; glow = glow < 0 ? to : glow + (to - glow) * juce::jmin(1.0f, dt * 16); if (std::abs(glow - to) < 0.01f) glow = to; if (std::abs(glow - shown) > 0.004f || panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) repaint(); }
+void Pearl::tick(float dt) { const float to = param == SAG ? std::array<float, 4> { 0.0f, 0.30f, 0.58f, 1.0f }[(size_t)juce::jlimit(0, 3, juce::roundToInt(panel.proc.value(SAG)))] : on() ? 1.0f : 0.0f; glow = glow < 0 ? to : glow + (to - glow) * juce::jmin(1.0f, dt * 16); if (std::abs(glow - to) < 0.01f) glow = to; if (std::abs(glow - shown) > 0.004f || panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) repaint(); }
 void Pearl::paint(juce::Graphics &g)
 {
     shown = glow; const auto c = (centre - getPosition()).toFloat(); const float k = juce::jmax(0.0f, glow);
@@ -99,7 +99,7 @@ void Pearl::paint(juce::Graphics &g)
         const float t = r.nextFloat() * 6.28f; juce::Path rim; rim.addCentredArc(c.x, c.y, 13, 13, 0, t, t + 1.2f + 1.5f * r.nextFloat(), true); g.setColour(Colour(0xff1d1812).withAlpha(0.20f + 0.15f * r.nextFloat())); g.strokePath(rim, juce::PathStrokeType(1.3f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
     if (k > 0) {
-        const float rim = param == INST ? 27.0f : 21.6f; juce::ColourGradient halo(AMBER.withAlpha(0.40f * k), c.x, c.y, AMBER.withAlpha(0.0f), c.x + rim, c.y, true); halo.addColour(0.50, AMBER.withAlpha(0.30f * k)); halo.addColour(0.74, AMBER.withAlpha(0.08f * k)); disc(rim, halo);
+        const float rim = param == SAG || param == CLEAN ? 27.0f : 21.6f; juce::ColourGradient halo(AMBER.withAlpha(0.40f * k), c.x, c.y, AMBER.withAlpha(0.0f), c.x + rim, c.y, true); halo.addColour(0.50, AMBER.withAlpha(0.30f * k)); halo.addColour(0.74, AMBER.withAlpha(0.08f * k)); disc(rim, halo);
         juce::ColourGradient in(Colour(0xfffff0d8).withAlpha(0.96f * k), c.x, c.y, Colour(0xffe0761a).withAlpha(0.80f * k), c.x + 14.4f, c.y, true); in.addColour(0.45, Colour(0xffffc070).withAlpha(0.92f * k)); disc(14.4f, in); }
     if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) { g.setColour(AMBER); g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(2), 6, 2); }
 }
@@ -108,7 +108,8 @@ void Pearl::mouseDown(const juce::MouseEvent &e)
     auto *p = panel.proc.param(param); if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; }
     if (param == INST) { panel.choose(value); return; }
     if (param == MODE && juce::roundToInt(panel.proc.value(INST)) >= CHOIR) { if (value == 1) { panel.say("MODE   POLY"); return; } panel.choose(juce::roundToInt(panel.proc.value(INST))); }
-    const float to = p->convertTo0to1((float)(param == MPE ? (on() ? 0 : 1) : value)); if (std::abs(to - p->getValue()) > 1e-6f) { swtd::gestureTouch(this, p); p->setValueNotifyingHost(to); }
+    const float to = p->convertTo0to1((float)(param == SAG ? (juce::roundToInt(panel.proc.value(SAG)) + 1) % 4 : param == MPE || param == CLEAN ? (on() ? 0 : 1) : value)); if (std::abs(to - p->getValue()) > 1e-6f) { swtd::gestureTouch(this, p); p->setValueNotifyingHost(to); }
+    if (param == SAG) winsize::keep("sag", juce::roundToInt(panel.proc.value(SAG)));
     panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param)));
 }
 
@@ -158,7 +159,7 @@ Panel::Panel(BlechleProcessor &p) : proc(p), window(*this)
     window.setBounds(WINDOW); addAndMakeVisible(window);
     auto pearl = [&](int pr, int v, juce::Point<int> at, juce::Rectangle<int> r) { addAndMakeVisible(pearls.add(new Pearl(*this, pr, v, at, r))); };
     for (int i = 0; i < 3; i++) pearl(i < 2 ? MODE : MPE, i < 2 ? i : 1, { 74, 776 + 44 * i }, { 50, 754 + 44 * i, 98, 44 });
-    pearl(INST, CHOIR, { 372, 661 }, { 340, 629, 150, 64 }); pearl(INST, ENSEMBLE, { 1070, 661 }, { 962, 629, 140, 64 });
+    pearl(SAG, 0, { 450, 661 }, { 420, 629, 96, 64 }); pearl(CLEAN, 1, { 1050, 661 }, { 984, 629, 96, 64 });
     for (int i = 0; i < 11; i++) { auto *c = controls.add(new Control(*this, rowK[i])); c->setBounds(col(i + 1) + 7 - KNOB / 2, YK + 7 - KNOB / 2, KNOB, KNOB); addAndMakeVisible(c); }
     help.withManual(kManual, "HEILIGS BLECHLE"); help.setBounds(244, 647, 28, 28); addAndMakeVisible(help); kofi.setBounds(280, 647, 28, 28); addAndMakeVisible(kofi);
     tag = pics::load("swtdr34mztag_png");
@@ -292,7 +293,7 @@ BlechleEditor::BlechleEditor(BlechleProcessor &p) : AudioProcessorEditor(p), pan
     tips = std::make_unique<swtd::Tips>(this, "heiligs-blechle", kTips);
     tips->setFinder([this](juce::Component &c, juce::Point<int> at) {
         swtd::Found f; if (auto *k = dynamic_cast<hb_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
-        else if (auto *b = dynamic_cast<hb_ui::Pearl *>(&c)) f.label = b->param == MPE ? juce::String("MPE") : shownAs(b->param, (float)b->value);
+        else if (auto *b = dynamic_cast<hb_ui::Pearl *>(&c)) f.label = b->param == MPE || b->param == SAG || b->param == CLEAN ? juce::String(DEF[b->param].name) : shownAs(b->param, (float)b->value);
         else if (&c == &panel.window) f.label = "THE BELLS";
         else if (&c == &panel) f.label = panel.at(at);
         return f; });
