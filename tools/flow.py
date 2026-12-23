@@ -9,7 +9,7 @@ def flow(N,L,seed=1,warm=None,lapse=.034,secs=None,span=13,slide=False):
     for ph in P:
         a0=ph[0][0]+rng.normal()*.004;e0=ph[-1][1];tail=.16;n=int((e0-a0+tail)*48000);t=np.arange(n)/48000;K=np.full(n,float(ph[0][2]));D=np.ones(n)
         for u,v in zip(ph,ph[1:]):
-            at=v[0]-a0;w=(.018+.0011*abs(v[2]-u[2]))*(.8+.5*rng.random())*(3.2 if slide else 1);K+=(v[2]-u[2])*smo((t-at+w*.5)/w);d=(.16+.030*min(9,abs(v[2]-u[2])))*(.7+.6*rng.random());D*=1-d*np.exp(-((t-at)/(.014+.004*rng.random()))**2)
+            at=v[0]-a0;w=(.018+.0011*abs(v[2]-u[2]))*(.8+.5*rng.random())*(3.2 if slide else 1);K+=(v[2]-u[2])*smo((t-at+w*.5)/w);K+=0 if not slide else .28*np.exp(-np.clip(t-at-.012,0,9)/.024)*np.cos(2*np.pi*27*(t-at-.012))*(t>at+.012)*(1 if rng.random()<.7 else -1);d=(.16+.030*min(9,abs(v[2]-u[2])))*(.7+.6*rng.random());d=d if not slide else .62+.16*rng.random();D*=1-d*np.exp(-((t-at)/((.014 if not slide else .021)+.004*rng.random()))**2)
         # nobody holds a pitch or a breath perfectly still between two recordings either
         dr=np.interp(t,np.arange(0,t[-1]+.4,.22),rng.normal(size=len(np.arange(0,t[-1]+.4,.22))));K+=.025*dr
         mix=np.zeros(n);W=np.zeros(n)
