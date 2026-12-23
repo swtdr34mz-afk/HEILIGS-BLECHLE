@@ -1,0 +1,25 @@
+/* the tooltips' words of HEILIGS BLECHLE */
+#pragma once
+#include "SwtdHelp.h"
+
+static const swtd::TipText kTips[] = {
+    { "DEEP CHOIR", u8"Tubas, low trombones, horns and a flugelhorn together, a small section for every key. Made for slow, low chords. The same button again: back to your solo instrument." },
+    { "ENSEMBLE", u8"The whole band over the keyboard: tuba at the bottom, trombones, horns, trumpets on top. Every key gets its players." },
+    { "THE DISPLAY", u8"The sound's name. Click it for the whole list. While you turn a knob it shows the value." },
+    { "SAVE", u8"Type a name, press Enter: the sound is yours and stays through every update." },
+    { "SOLO", u8"One player. Held notes are bound in one breath. Let a key go and the line returns to the one you still hold. While a choir plays: back to your solo instrument." },
+    { "POLY", u8"Every key gets a player of its own: chords." },
+    { "SLIDE", u8"How far a bound note glides. The trombone really moves its slide, the others only lean on the lips. Not in DEEP CHOIR." },
+    { "TONGUE", u8"How the note starts: down for a soft breath, up for a hard tongue." },
+    { "METAL", u8"Dark and round, or bright and brassy." },
+    { "BODY", u8"The weight below. Down for slim, up for fat." },
+    { "LIFE", u8"How human it is: pitch and strength wander a little." },
+    { "VIBRATO", u8"How deep it gets. It comes in late, as a player does it. The mod wheel adds more." },
+    { "RATE", u8"How fast it is, 3 to 7 Hz." },
+    { "STAGE", u8"The stage around the players: first answers from floor and walls." },
+    { "HALL", u8"How much of the hall you hear." },
+    { "SIZE", u8"From a small room to a hall." },
+    { "VOLUME", u8"What goes out." },
+    { "MPE", u8"Pressure and bend for every finger on its own. Set your keyboard's bend range to 48. Off: one pressure for all and a bend of 2." },
+    { "THE BELLS", u8"Click a bell to play it. Left and right above: trumpet and trombone. The two big ones: tuba and horn. In the middle: the DEEP CHOIR. The small ones: ENSEMBLE." },
+};

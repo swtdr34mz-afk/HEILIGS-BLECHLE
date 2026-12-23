@@ -24,7 +24,8 @@ def pipe(ps,r,m):
 B=[('CONTRABASS',0,-.42,0,2.06,.15,4.6),('TUBA',-3.62,-1.12,.35,1.50,.13,3.8),('HORN',3.62,-1.12,.35,1.50,.075,3.2),('EUPH',-5.85,.42,.1,1.06,.09,3.0),('BASSBONE',5.85,.42,.1,1.06,.08,2.8),('TROMBONE',5.95,-1.92,.75,.78,.065,2.4),('FLUGEL',-5.95,-1.92,.75,.78,.055,1.9),('TRUMPET',-3.02,1.12,.2,.56,.05,1.6)]
 for n,x,y,z,R,bore,L in B: bell(x,y,z,R,bore,L,(-y*.02,x*.014))
 # ---- the front: fins like a skyscraper of the thirties, stepped towards the middle, ribs, rivets, pointed arches
-box(0,-1.2,-2.4,16,6,.3,stone,.02)
+box(0,-2.1,-2.4,16,4.2,.3,stone,.02); rw=random.Random(11); xw=-7.6
+while xw<7.6: ww=rw.uniform(.16,.42); hw=rw.uniform(.25,1.35)*(.75+.35*math.cos(xw*.42)); box(xw+ww/2,hw/2-.05,-2.45-.1*rw.random(),ww*1.02,hw+.1,.3,stone,.012); (link(lathe([(ww*.16,0),(.003,.22+.3*rw.random())],stone,6),'spire',None,(xw+ww/2,hw,-2.45),(math.radians(-90),0,0)) if rw.random()<.4 else None); xw+=ww
 def fin(x,top,w,z,m=steel):
     h=top+3.2; box(x,top-h/2,z,w,h,.5,m,.03); box(x,top-h/2,z+.28,w*.42,h+.1,.16,m,.03)
     for k,(ww,hh) in enumerate(((.74,.34),(.46,.36),(.22,.46))): box(x,top+.17+k*.33,z,w*ww,hh,.40-.08*k,m,.02)
@@ -73,9 +74,9 @@ def veil(ps,z,col,st,soft=1.6):
         return q.outputs[0]
     side=ma('POWER',ma('SINE',ma('MULTIPLY',x.outputs[0],math.pi)),soft); fall=ma('POWER',ma('SUBTRACT',1.,x.outputs[1]),1.3); L(ma('MULTIPLY',ma('MULTIPLY',side,fall),st),em.inputs[1]); ob=link(me,'veil',m); ob.visible_glossy=False; ob.visible_diffuse=False; ob.visible_shadow=False
 veil(((-4.4,-.8),(-3.9,-.8),(.2,4.2),(-2.6,4.2)),-3.9,(.35,.60,1.),.42); veil(((4.6,-.6),(5.0,-.6),(4.4,4.2),(1.9,4.2)),-4.0,(.35,.60,1.),.30)
-veil(((-8,-3.2),(8,-3.2),(8,.2),(-8,.2)),-2.02,(1.,.36,.07),.05,.4); veil(((-8,-1.6),(8,-1.6),(8,3.2),(-8,3.2)),-3.2,(.20,.38,.66),.42,.3)
+veil(((-8,-3.2),(8,-3.2),(8,.2),(-8,.2)),-2.02,(1.,.36,.07),.03,.4); veil(((-8,-1.6),(8,-1.6),(8,3.2),(-8,3.2)),-3.2,(.20,.38,.66),.42,.3)
 # ---- light: hard and cold from the upper left like a searchlight, amber from the street, a thin blue edge from the right
 world((.05,.09,.16),.10)
-area((-7,8,9),(0,0,0),2.6,1.6,1050,(.58,.76,1)); area((8,6,5),(1,0,0),1.2,5,380,(.42,.62,1)); area((0,-7.5,5),(0,-.5,0),14,1.0,520,(1,.45,.12)); area((-10,-2,3),(-2,0,0),.8,5,240,(1,.48,.16)); area((0,7,3),(0,2,-1),12,.7,300,(.45,.66,1)); area((2.5,3.5,13),(0,0,0),3.5,1.0,120,(.75,.86,1))
+area((-7,8,9),(0,0,0),2.6,1.6,1050,(.58,.76,1)); area((8,6,5),(1,0,0),1.2,5,380,(.42,.62,1)); area((0,-7.5,7.5),(0,-.3,0),14,1.6,300,(1,.46,.14)); area((-10,-2,3),(-2,0,0),.8,5,240,(1,.48,.16)); area((0,7,3),(0,2,-1),12,.7,300,(.45,.66,1)); area((2.5,3.5,13),(0,0,0),3.5,1.0,120,(.75,.86,1))
 c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.ortho_scale=W; o=bpy.data.objects.new('c',c); C.sc.collection.objects.link(o); C.sc.camera=o; o.location=(0,0,20); r=C.sc.render; r.resolution_x=2800; r.resolution_y=1152; r.resolution_percentage=pct; C.sc.view_settings.exposure=.35; C.sc.cycles.transparent_max_bounces=12
 go(out,spp)

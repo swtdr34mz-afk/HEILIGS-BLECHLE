@@ -50,8 +50,8 @@ def knob(x,y,v=0,par=None):
     e.rotation_euler[2]=math.radians(135-270*v); return e
 # ---- the layout (panel units), shared with src/PluginEditor.cpp
 YK=818; PX=lambda i:round(50+1400/12*(i+.5))
-KN_=[('SLIDE',1),('TONGUE',2),('METAL',3),('LIFE',4),('VIBRATO',5),('RATE',6),('STAGE',8),('HALL',9),('VOLUME',10)]
-PEARLS=[(PX(i)-34,y) for i in (0,7,11) for y in ((776,820,864) if i<11 else (792,848))]+[(372,661),(1070,661)]
+KN_=[('SLIDE',1),('TONGUE',2),('METAL',3),('BODY',4),('LIFE',5),('VIBRATO',6),('RATE',7),('STAGE',8),('HALL',9),('SIZE',10),('VOLUME',11)]
+PEARLS=[(PX(0)-34,y) for y in (776,820,864)]+[(372,661),(1070,661)]
 def ticks(x,y,n=11,m=silver):
     for k in range(n):
         a=math.radians(225-270*k/(n-1)); q=U(x,y); L=.055 if k in (0,n//2,n-1) else .032; r=KN*1.24+L/2
@@ -82,13 +82,13 @@ def panel():
     def head(tx,i,j):
         xa,xb,y=PX(i)-46,PX(j)+46,734; w=len(tx)*5.7+13; m=(xa+xb)/2; text(tx,m,y,.004,.185,'Barlow-SemiBold',silver,sp=1.35)
         if m-w-6>xa+14: (line(xa,m-w-6,y), line(m+w+6,xb,y))
-    for t,i,j in (('PLAY',0,1),('SOUND',2,4),('VIBRATO',5,6),('MUTE',7,7),('ROOM',8,9),('OUT',10,11)): head(t,i,j)
+    for t,i,j in (('PLAY',0,2),('SOUND',3,5),('VIBRATO',6,7),('ROOM',8,10),('OUT',11,11)): head(t,i,j)
     for n,i in KN_: ticks(PX(i),YK); text({'VIBRATO':'DEPTH'}.get(n,n),PX(i),YK+78,.004,.185,'Barlow-Bold',silver,sp=1.04)
     for x,y in PEARLS: q=U(x,y); q=(q[0],q[1]); o0=len(C.sc.objects); pearl(q); 
     for o in C.sc.objects:
         if o.name[:1] in 'zl' and abs(o.location.y-U(0,661)[1])<.01: o.location.z=.05
-    for i,ns in ((0,('SOLO','POLY','MPE')),(7,('OPEN','STRAIGHT','HARMON')),(11,('SAG','CLEAN'))):
-        for t,y in zip(ns,(776,820,864) if i<11 else (792,848)): text(t,PX(i)-6,y,.004,.17,'Barlow-Bold',silver,'LEFT',1.02)
+    for i,ns in ((0,('SOLO','POLY','MPE')),):
+        for t,y in zip(ns,(776,820,864)): text(t,PX(i)-6,y,.004,.17,'Barlow-Bold',silver,'LEFT',1.02)
     text('DEEP CHOIR',398,661,.066,.185,'Barlow-Bold',silver,'LEFT',1.06); text('ENSEMBLE',1044,661,.066,.185,'Barlow-Bold',silver,'RIGHT',1.06)
 def lights():
     world((.10,.095,.09),.35); room=set(bpy.data.objects)
