@@ -17,6 +17,8 @@ The owner's own reference folder on his desktop (`BLECHLE`: Posaune 1-3, Trompet
 ## DECISION (after round 6)
 Blown/computed soloists B and C were both rejected. The soloists go to **real recordings**, moved by a player (slide, tongue, valves, breath); DEEP CHOIR stays computed. Proof: `tools/sampled_proof*.py` (offline, VSCO 2 CE, CC0: the old trombone has nearly every key in 5 strengths, the trumpet is thin). Better sources, to be fetched: TinySOL (zenodo 3685367, CC BY 4.0, needs a credit), University of Iowa MIS (no restrictions, anechoic). Never the owner's reference recordings.
 
+- Trumpet: University of Iowa MIS, 6 zips delivered by the owner (vib/novib x pp/mf/ff), cut into 212 single notes, chromatic 52-87 (`tools/iowa_cut.py`, `tools/iowa_play.py`). Files are not in the repo yet: ask for them again in a new chat. Still wanted from the same place: horn, tenor trombone, bass trombone, tuba.
+
 ## Learned
 - **Round 5 was rejected outright (worst so far) although every average got closer.** Averages do not hear a frozen tone: held notes moved by 0.03 dB where real players move by 0.4-3 dB (the noise clean-up had removed it). Now `alive()` in player.h, by instrument. Always check the life of held notes, not only colour, and compare with the same room around both.
 - Open question to the owner: A real / B round 3 / C now. If C is not clearly better than B: say so and offer real CC0 samples for the soloists instead of another round of tuning.
