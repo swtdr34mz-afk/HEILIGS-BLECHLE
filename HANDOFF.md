@@ -22,6 +22,8 @@ Blown/computed soloists B and C were both rejected. The soloists go to **real re
 - `tools/flow.py`: bound notes as ONE breath, as in PUSTEKUCHEN: one pitch curve through the phrase, every recording enters in step with the sounding wave. Port this one, not `band.py`'s perform.
 - How to send examples (owner's rule): ONE file at a time, one instrument, before then after, single notes and bound notes, say what is where. NEVER send or mix in the original reference recordings.
 
+- Verdict on the trumpet: the blown engine is "fatter", the recorded one "nobler", wanted is a MIX of both. Measured: fat = the body, 17 dB more at 260 Hz and 9 dB more at 380 Hz. `tools/flow_mix.py`: the blown tone follows the recorded one's pitch, strengths of both are added per band (body from the blown one, shine from the recorded one), the wave is the recorded one's, so it stays ONE trumpet and nothing beats. So lips.h / player.h are NOT dead: they carry the body.
+
 ## Learned
 - **Round 5 was rejected outright (worst so far) although every average got closer.** Averages do not hear a frozen tone: held notes moved by 0.03 dB where real players move by 0.4-3 dB (the noise clean-up had removed it). Now `alive()` in player.h, by instrument. Always check the life of held notes, not only colour, and compare with the same room around both.
 - Open question to the owner: A real / B round 3 / C now. If C is not clearly better than B: say so and offer real CC0 samples for the soloists instead of another round of tuning.
