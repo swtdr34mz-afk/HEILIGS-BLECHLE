@@ -26,7 +26,8 @@ Blown/computed soloists B and C were both rejected. The soloists go to **real re
 
 - Trumpet: mix (body computed, shine recorded) APPROVED.
 - Trombone: ONLY the recorded notes APPROVED (`tools/flow_trombone.py`); the computed one was called horrible, the mix is out.
-- Horn: only recorded notes (`tools/flow_horn.py`, `even=True` levels short notes), verdict open. Then tuba, then C++.
+- Horn: only recorded notes APPROVED (`tools/flow_horn.py`, `even=True` levels short notes).
+- Tuba: only recorded notes (`tools/flow_tuba.py`), verdict open. Then the player goes to C++.
 - Do not send computed soloists as a "before" again.
 
 ## Learned
