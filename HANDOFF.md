@@ -19,6 +19,9 @@ Blown/computed soloists B and C were both rejected. The soloists go to **real re
 
 - Trumpet: University of Iowa MIS, 6 zips delivered by the owner (vib/novib x pp/mf/ff), cut into 212 single notes, chromatic 52-87 (`tools/iowa_cut.py`, `tools/iowa_play.py`). Files are not in the repo yet: ask for them again in a new chat. Horn, trombone, tuba and a second trumpet: TinySOL (CC BY 4.0, credit needed), 455 notes, chromatic x pp/mf/ff; the owner has it unpacked on his desktop (`Neuer Ordner (3)`), brass only as `tinysol_brass.tar` in `BLECHLE/Posaune`. `tools/sol_cut.py` cuts, `tools/band.py` is the player (slide gesture, layers blended by colour: always a stronger note made darker, never a weak one brighter), `tools/band_demos.py` the examples V9. Next after the verdict: port the player to C++, pack the notes (mono, FLAC or similar), then the plugin shell.
 
+- `tools/flow.py`: bound notes as ONE breath, as in PUSTEKUCHEN: one pitch curve through the phrase, every recording enters in step with the sounding wave. Port this one, not `band.py`'s perform.
+- How to send examples (owner's rule): ONE file at a time, one instrument, before then after, single notes and bound notes, say what is where. NEVER send or mix in the original reference recordings.
+
 ## Learned
 - **Round 5 was rejected outright (worst so far) although every average got closer.** Averages do not hear a frozen tone: held notes moved by 0.03 dB where real players move by 0.4-3 dB (the noise clean-up had removed it). Now `alive()` in player.h, by instrument. Always check the life of held notes, not only colour, and compare with the same room around both.
 - Open question to the owner: A real / B round 3 / C now. If C is not clearly better than B: say so and offer real CC0 samples for the soloists instead of another round of tuning.
