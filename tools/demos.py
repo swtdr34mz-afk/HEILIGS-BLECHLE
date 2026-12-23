@@ -1,6 +1,6 @@
 """Listening examples, our own music. python3 demos.py [number ...]"""
 import sys;from truth import *
-R=dict(room=.26,size=.44,stage=.5)
+R=dict(room=.09,size=.36,stage=.26)
 def curve(pts,secs,rate=40):
     t=np.arange(0,secs,1/rate);return t,np.interp(t,[p[0] for p in pts],[p[1] for p in pts])
 def solo(notes,inst,b,breath,tail=2.2,start=.25,**k):
@@ -43,7 +43,7 @@ def d4():
     return roomy(solo(n,TPT,.70,[(0,.75),(4,1),(8,.8),(12,.7),(16,1),(18,1.12),(22,.9),(24,.8),(28,.5),(29,.35)],vib=.25,vibHz=5.7),**R)
 def d5():
     a=[(1,53,.8,0),(.5,53,.7,0),(.5,57,.75,0),(2,60,.9,0),(1,57,.8,0),(1,60,.85,0),(3,65,.97,0),(1,None,0,0),(1.5,64,.6,1),(.5,62,.55,1),(1,60,.55,1),(1,57,.5,1),(2,58,.5,1),(1,55,.45,1),(1,52,.45,1),(4.5,53,.4,0)]
-    return roomy(solo(a,HRN,.66,[(0,1),(9,1.05),(10,.9),(12,.95),(16,.8),(20,.55),(22,.4)],vib=0),room=.36,size=.55,stage=.6)
+    return roomy(solo(a,HRN,.66,[(0,1),(9,1.05),(10,.9),(12,.95),(16,.8),(20,.55),(22,.4)],vib=0),room=.10,size=.40,stage=.30)
 def d6():
     n=[(2,38,.6,1),(1,41,.6,1),(1,43,.62,1),(3,45,.7,0),(1,43,.6,1),(2,41,.6,1),(2,36,.65,1),(4,38,.6,0),(1,34,.7,0),(1,33,.75,0),(2,31,.85,0),(1,29,.85,0),(1,28,.9,0),(6,26,.9,0)]
     a=solo(n[:8],TUB,.7,[(0,.8),(5,1),(8,.8),(12,.9),(16,.5)],vib=.1,tail=.1);b=solo(n[8:],CTB,.7,[(0,.9),(6,1),(12,.5)],vib=.05,start=.05);return roomy(np.concatenate([a,b]),**R)
@@ -63,10 +63,10 @@ def d8():
         for d,k,v in s:
             for i,o,pan,g in((TPT,24,-.35,.5),(TPT,19 if k!=50 else 24,-.1,.4),(TBN,12,.35,.6),(BTB,0,.5,.7),(TUB,-12,0,.8)): E+=[(t+abs(np.random.default_rng(int(t*1000)+i).normal())*.006,'on',k+o,v,dict(inst=i,pan=pan,g=g,det=np.random.default_rng(i*7+o).normal()*5))]+[(t+d*.52-.03,'off',k+o,i)]
             t+=d*.52
-    h=render(E,t+.3,mono=0,room=0,stage=0,volume=.06,vib=0,tongue=.55,life=.7);return roomy(np.concatenate([h,x]),**R)
+    h=render(E,t+.3,mono=0,room=0,stage=0,volume=.06,vib=0,tongue=.55,life=.7);return roomy(np.concatenate([h,x]),room=.15,size=.45,stage=.34)
 def d9():
     n=[(1,70,.6,1),(.5,72,.6,1),(.5,75,.65,1),(2,77,.7,0),(.5,None,0,0),(.5,79,.7,1),(.5,77,.65,1),(.5,75,.6,1),(1,72,.6,1),(2.5,70,.6,0),(.5,None,0,0)]
     br=[(0,.9),(3,1),(9,.7)];z=[solo(n,TPT,.6,br,mute=m,vib=.22,tail=.4) for m in(0,2,1)];n2=[(d,k-19 if k else None,v,b) for d,k,v,b in n];z.append(solo(n2,TBN,.6,br,mute=2,vib=.2));return roomy(np.concatenate(z),**R)
-D={2:('2 Tiefer Blechchor',d2),3:('V2 3 Posaune solo',d3),4:('V2 4 Trompete solo',d4),5:('V2 5 Waldhorn',d5),6:('V2 6 Tuba und Kontrabasstuba',d6),7:('V2 7 Fluegelhorn und Euphonium',d7),8:('V2 8 Volle Wucht',d8),9:('V2 9 Daempfer',d9)}
+D={2:('2 Tiefer Blechchor',d2),3:('V3 3 Posaune solo',d3),4:('V3 4 Trompete solo',d4),5:('V3 5 Waldhorn',d5),6:('V3 6 Tuba und Kontrabasstuba',d6),7:('V3 7 Fluegelhorn und Euphonium',d7),8:('V3 8 Volle Wucht',d8),9:('V3 9 Daempfer',d9)}
 if __name__=='__main__':
     for k in [int(a) for a in sys.argv[1:]] or D: x=D[k][1]();save(x,D[k][0])

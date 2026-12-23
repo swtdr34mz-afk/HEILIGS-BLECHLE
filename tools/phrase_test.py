@@ -16,4 +16,4 @@ def third(x):
 if __name__=='__main__':
     a=real()[:int(3.05*48000)];b=ours();c,A=third(a);_,Bb=third(b);d=A-Bb;d-=np.average(d,weights=10**(A/20));print('real - ours dB',dict(zip(c.astype(int),d.round(1))))
     R=dict(room=.12,size=.35,stage=.35);a=np.concatenate([a,np.zeros((24000,2))]);a[:200]*=np.linspace(0,1,200)[:,None];a[int(3.0*48000):int(3.05*48000)]*=np.linspace(1,0,2400)[:len(a[int(3.0*48000):int(3.05*48000)]),None]
-    a=roomy(a*.3,**R);b=roomy(b,**R);b*=np.sqrt((a**2).mean()/(b**2).mean());g=np.zeros((14400,2));save(np.concatenate([a,g,b,g,a,g,b]),'V2 1 Trompete - echt, wir, echt, wir')
+    a=roomy(a*.3,**R);b=roomy(b,**R);b*=np.sqrt((a**2).mean()/(b**2).mean());g=np.zeros((14400,2));save(np.concatenate([a,g,b,g,a,g,b]),'V3 1 Trompete - echt, wir, echt, wir')
