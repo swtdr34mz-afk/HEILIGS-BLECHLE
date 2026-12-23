@@ -24,7 +24,10 @@ Blown/computed soloists B and C were both rejected. The soloists go to **real re
 
 - Verdict on the trumpet: the blown engine is "fatter", the recorded one "nobler", wanted is a MIX of both. Measured: fat = the body, 17 dB more at 260 Hz and 9 dB more at 380 Hz. `tools/flow_mix.py`: the blown tone follows the recorded one's pitch, strengths of both are added per band (body from the blown one, shine from the recorded one), the wave is the recorded one's, so it stays ONE trumpet and nothing beats. So lips.h / player.h are NOT dead: they carry the body.
 
-- Trumpet mix APPROVED ("ok gut - weiter"). Trombone made by the same recipe (`tools/flow_mix_trombone.py`, with the slide's gesture and the body following the slide through every change), verdict open. Then horn, tuba, then C++.
+- Trumpet: mix (body computed, shine recorded) APPROVED.
+- Trombone: ONLY the recorded notes APPROVED (`tools/flow_trombone.py`); the computed one was called horrible, the mix is out.
+- Horn: only recorded notes (`tools/flow_horn.py`, `even=True` levels short notes), verdict open. Then tuba, then C++.
+- Do not send computed soloists as a "before" again.
 
 ## Learned
 - **Round 5 was rejected outright (worst so far) although every average got closer.** Averages do not hear a frozen tone: held notes moved by 0.03 dB where real players move by 0.4-3 dB (the noise clean-up had removed it). Now `alive()` in player.h, by instrument. Always check the life of held notes, not only colour, and compare with the same room around both.

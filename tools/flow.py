@@ -1,6 +1,6 @@
 exec(open('/tmp/band.py').read())
 def smo(u): u=np.clip(u,0,1);return u*u*(3-2*u)
-def flow(N,L,seed=1,warm=None,lapse=.034,secs=None,span=13,slide=False):
+def flow(N,L,seed=1,warm=None,lapse=.034,secs=None,span=13,slide=False,even=False):
     """bound notes are ONE breath (learned from PUSTEKUCHEN): one pitch curve through the whole phrase, every recording enters in step with the wave that is already sounding"""
     rng=np.random.default_rng(seed);T=secs or max(q[1] for q in N)+1.5;y=np.zeros(int(T*48000));used=[];P=[];
     for q in N:
@@ -16,7 +16,7 @@ def flow(N,L,seed=1,warm=None,lapse=.034,secs=None,span=13,slide=False):
         for i,(a,b,k,v,_) in enumerate(ph):
             a-=a0;b-=a0;last=i==len(ph)-1;lp=lapse*(.8+.5*rng.random());s0=max(0,a-lp) if i else 0;s1=min(n/48000,b+(lapse*1.3 if not last else tail));i0,i1=int(s0*48000),int(s1*48000);d=b-a
             s=min(L,key=lambda s:abs(s['k']-k)*(2.2 if abs(s['k']-k)<.4 else 3.2)+(0 if s['lay']==lay(v) else 6 if s['lay']=='pp' else 2.2)+(s['name'] in used[-2:])*2.6+max(0,d+.25-s['end'])*.5+s.get('R',False)*1.2+(s.get('vib',False)!=(d>.8))*1.1);used.append(s['name'])
-            r=2**((K[i0:i1]-s['k'])/12);cum=np.cumsum(r);e=np.clip((shade(L,k,v)-s['b'])*.85,-24,4)+(warm if warm is not None else 0);xs=eq(s['x'],e);xs=xs/xs[int(.12*48000):int(min(s['end'],1.5)*48000)].std()*10**(-span*(1-v)/20);skip=0
+            r=2**((K[i0:i1]-s['k'])/12);cum=np.cumsum(r);e=np.clip((shade(L,k,v)-s['b'])*.85,-24,4)+(warm if warm is not None else 0);xs=eq(s['x'],e);xs=xs/xs[int((.12 if not even or i else .08)*48000):int(min(s['end'],1.5 if not even else max(.3,min(1.5,d+(.15 if i else 0))))*48000)].std()*10**(-span*(1-v)/20);skip=0
             if i:
                 per=48000/(440*2**((s['k']-69)/12));m=int(lp*2.2*48000);ref=mix[i0:i0+m];best=-9
                 for c in np.arange(0,per,per/48):
