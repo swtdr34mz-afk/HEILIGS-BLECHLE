@@ -16,6 +16,6 @@ if __name__=='__main__':
         p=W+f'fit_{ft}.json'
         if not os.path.exists(p): print('no fit yet',ft);p=W+'fit_'+{'FLG':'TPT','EUP':'TBN','BTB':'TBN','TBF':'TBN','TUB':'TBN','HRN':'TBN'}[ft]+'.json'
         K=kind(json.load(open(p)),op,sl,hv);T,bad=table(K,lo,hi);print(nm,'keys',lo,hi,'bad',len(bad),sorted({b[0] for b in bad}))
-        ks.append('{{'+q(K[:13])+'},'+q(K[13:18])+','+('true' if sl else 'false')+','+('true' if nm=='HRN' else 'false')+','+q(K[19:20])+',{'+q(K[20:31])+'}}');ts.append('{'+','.join('{{%s},{%s}}'%(q(r[:4].round(3)),q(r[4:].round(1))) for r in T)+'}')
+        ks.append('{{'+q(K[:13])+'},'+q(K[13:18])+','+('true' if sl else 'false')+','+('true' if nm=='HRN' else 'false')+','+q(K[19:20])+','+q([dict(TPT=7000,FLG=4800,HRN=12000,TBN=4500,BTB=4000,EUP=3000,TUB=1150,CTB=1000)[nm]])+',{'+q(K[20:31])+'}}');ts.append('{'+','.join('{{%s},{%s}}'%(q(r[:4].round(3)),q(r[4:].round(1))) for r in T)+'}')
         ms.append('{{0,0,0,0,0,0,0,0,0,0,0},'+','.join('{'+q(bells(mute(i,m,max(lo,41),hi)).round(2))+'}' for m in(1,2))+'}')
     open(D+'/../dsp/kinds.inc','w').write('/* written by tools/kinds.py: the parts of every instrument, how far its tones lie above the plain resonance and how loud the bare tone is, by key and breath; what the mutes do */\nconstexpr Kind KINDS[NBRASS] = {\n'+',\n'.join(ks)+'};\nconstexpr Tuned TUNED[NBRASS][128] = {\n'+',\n'.join(ts)+'};\nconstexpr float MUTES[NBRASS][3][NB] = {\n'+',\n'.join(ms)+'};\n')

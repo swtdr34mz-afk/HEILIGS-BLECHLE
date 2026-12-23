@@ -75,7 +75,7 @@ struct Lip {
 };
 struct Brass {
     std::vector<Blower> blow_;   /* one player per voice, for everything but the DEEP CHOIR */
-    static constexpr int N = 64; Lip v[N]; Knobs s; Hall hall[3]; Reverb rev; Guard guard; float sr = 48000, expr = 1; uint32_t clock = 0; int recent[8]{}, rec = 0; Stage stage; Sag sag; Rng dice, whim; float knot[K]{}; int knotI[K]{}; float press[17]{}, bend[17]{}, push = 0, bendAll = 0; bool mpe = true; int still = 0; bool clean = false;
+    static constexpr int N = 64; Lip v[N]; Knobs s; Hall hall[3]; Reverb rev; Guard guard; float sr = 48000, expr = 1; uint32_t clock = 0; int recent[8]{}, rec = 0; Stage stage; Sag sag; Rng dice, whim; float knot[K]{}; int knotI[K]{}; float press[17]{}, bend[17]{}, push = 0, bendAll = 0; bool mpe = true; int place[N][2]{}; int still = 0; bool clean = false;
     void prepare(float x) { sr = x; blow_.resize(N); for (int i = 0; i < N; ++i) blow_[(size_t)i].init(x, (uint32_t)(i * 37 + 11)); for (int i = 0; i < N; ++i) v[i].r.s = 0x2c7du * (uint32_t)(i * 37 + 11), v[i].pipe.init((int)(x / 18)); for (auto &h : hall) h.init(x); stage.prepare(x); sag.prepare(x); dice.s = 0x51b7c3u; whim.s = 0x77a1f3u; for (int k = 0; k < K; ++k) { const float q = std::min(4.9999f, std::log2(1.f + k)); knotI[k] = (int)q; knot[k] = q - (int)q; } rev.init(x); guard.prepare(x, .7f); }
     static int family(int in) { return in <= FLUGEL ? 0 : in == HORN ? 1 : in <= BASSBONE ? 2 : 3; }
     /* one of the beginnings nearest to this key and strength, not one of the last eight */
@@ -156,9 +156,9 @@ float roll() { return whim.bi() * .5f + .5f; }
     /* THE SOLOISTS: blown, not painted. See player.h and lips.h */
     Blower &mine(const Lip &p) { return blow_[(size_t)(&p - v)]; }
     float strength(const Lip &p) const { return clampf(.08f + .92f * blow(p.ch, p.vel) + p.who.dyn, 0, 1.05f); }
-    void habits(Lip &p, Blower &b) { const float own = p.in == HORN ? .35f : p.in >= TUBA ? .5f : 1.f; b.h = {s.tongue * clampf(2 - p.who.attack, .5f, 1.5f), s.slide, s.life, s.vib * own * p.who.vibD, s.vibHz, s.air * p.who.air, s.metal, s.knock}; b.vibR = p.who.vibR; b.cents = (p.det + p.who.tune) * .01f; b.bend = bent(p.ch); b.to = strength(p); }
+    void habits(Lip &p, Blower &b) { const float own = p.in == HORN ? .35f : p.in >= TUBA ? .5f : p.in == TROMBONE || p.in == BASSBONE ? .5f : 1.f; b.h = {s.tongue * clampf(2 - p.who.attack, .5f, 1.5f), s.slide, s.life, s.vib * own * p.who.vibD, s.vibHz, s.air * p.who.air, s.metal, s.knock, s.mono && p.det == 0}; b.vibR = p.who.vibR; b.cents = (p.det + p.who.tune) * .01f; b.bend = bent(p.ch); b.to = strength(p); }
     void play(Lip &p, int key, float vel, int ch) { auto &b = mine(p); const bool cut = !p.gate; p.gate = true; p.key = key; p.vel = vel; p.ch = ch; p.tRel = 0; const Who w = chair(p.in, p.pan, false); p.who.dyn = w.dyn; const int from = b.moving ? b.nKey : b.key, leap = std::abs(key - from); habits(p, b); b.slurTo(key, strength(p), cut || leap == 0 || roll() < .55f * s.tongue * (.35f + vel) * (leap > 7 ? 1.2f : 1.f)); }
-    void blown(Lip &p) { auto &b = mine(p); const float dt = CB / sr; p.t += dt; if (!p.gate) p.tRel += dt; habits(p, b); if (!p.gate && b.gate && p.tRel > p.who.off && p.t > .06f) b.release(); for (int i = 0; i < CB; ++i) { p.tail *= .996f; p.buf[i] = p.gain * .30f * b.tick() + p.tail; } p.env = p.gate ? 1.f : .5f * std::exp(-p.tRel * 8); p.last = p.buf[CB - 1]; if (!b.on) p.on = false; }
+    void blown(Lip &p) { auto &b = mine(p); const float dt = CB / sr; p.t += dt; if (!p.gate) p.tRel += dt; habits(p, b); if (!p.gate && b.gate && p.tRel > p.who.off && p.t > .06f) b.release(); for (int i = 0; i < CB; ++i) { p.tail *= .996f; p.buf[i] = p.gain * .30f * b.tick() + p.tail; } if (!p.gate) for (auto &q : v) if (&q != &p && q.on && q.gate && q.in == p.in) b.sipT = 9; p.env = p.gate ? 1.f : .5f * std::exp(-p.tRel * 8); p.last = p.buf[CB - 1]; if (!b.on) p.on = false; }
     void block(Lip &p) {
         const float dt = CB / sr; if (p.late > 0) { p.late -= dt; std::fill(p.buf, p.buf + CB, 0.f); return; }
         if (p.solo) { blown(p); return; }
@@ -215,9 +215,12 @@ float roll() { return whim.bi() * .5f + .5f; }
     void render(float *L, float *R, int n) {
         bool any = false; for (auto &p : v) any |= p.on; if (any) still = 0; else if (still > (int)(sr * .4f)) { if (!clean) { rev.clear(); for (auto &h : hall) h.clear(); stage.clear(); guard.clear(); clean = true; } std::fill(L, L + n, 0.f); std::fill(R, R + n, 0.f); return; }
         clean = false; rev.set(sr, s.size, .25f, .5f, .30f); const float dry = std::cos(s.room * PI / 2), wet = std::sin(s.room * PI / 2);
-        float pl[N], pr[N]; for (int j = 0; j < N; ++j) { pl[j] = std::sqrt(.5f * (1 - v[j].pan)); pr[j] = std::sqrt(.5f * (1 + v[j].pan)); }
+        float pl[N], pr[N]; for (int j = 0; j < N; ++j) { if (v[j].solo) { const uint32_t h = 2654435761u * (uint32_t)(v[j].in * 37 + (int)std::lround(v[j].pan * 50) + 101); place[j][0] = (int)(sr * (.009f + .022f * (float)(h >> 24) / 255.f)); place[j][1] = (int)(sr * (.009f + .022f * (float)(h >> 16 & 255) / 255.f)); } pl[j] = std::sqrt(.5f * (1 - v[j].pan)); pr[j] = std::sqrt(.5f * (1 + v[j].pan)); }
         for (int i = 0; i < n; ++i) { float l = 0, r = 0, g[3]{};
-            for (int j = 0; j < N; ++j) if (v[j].on) { float x = tick(v[j]); if (!std::isfinite(x)) { v[j].on = false; x = 0; } l += x * pl[j]; r += x * pr[j]; g[j % 3] += x; }
+            for (int j = 0; j < N; ++j) if (v[j].on) { float x = tick(v[j]); if (!std::isfinite(x)) { v[j].on = false; x = 0; } 
+                if (v[j].solo) { /* everybody sits somewhere: the sound reaches the far side later, and each place has its own answers from the walls. This is what makes a section wide */
+                    auto &q = v[j]; q.pipe.push(x); const float side = std::fabs(q.pan), far = q.pipe.read(1.f + side * s.stage * .0085f * sr); const float wall = s.stage * (.10f + .34f * side); const float a = q.pan > 0 ? far : x, b = q.pan > 0 ? x : far; l += a * pl[j] + wall * q.pipe.tap(place[j][0]); r += b * pr[j] + wall * q.pipe.tap(place[j][1]); g[j % 3] += x; }
+                else { l += x * pl[j]; r += x * pr[j]; g[j % 3] += x; } }
             sag.set(s.sag); sag.run(l, r); float el = 0, er = 0; for (int h = 0; h < 3; ++h) { float a, b; hall[h].run(g[h], a, b); if (h & 1) std::swap(a, b); el += a; er += b; }
             const float x[2] = {l, r}; float y[2]; stage.run(x, y); l += .35f * el + s.stage * y[0]; r += .35f * er + s.stage * y[1]; float wl, wr; rev.run(l, r, wl, wr, 1); l = (l * dry + wl * wet) * s.volume; r = (r * dry + wr * wet) * s.volume;
             guard.run(l, r); L[i] = l; R[i] = r; if (std::fabs(l) + std::fabs(r) > 2e-6f) still = 0; else ++still; } }

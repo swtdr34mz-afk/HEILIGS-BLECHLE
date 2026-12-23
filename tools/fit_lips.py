@@ -1,6 +1,6 @@
 """Set the instrument's parts so that its held tones have the measured colours, soft to loud. python3 fit_lips.py NAME MINUTES"""
 import sys,pickle,time,json,os;from lips import *
-NAME=sys.argv[1];SET={'TBN':('OTB',(1,3,5),(46,53,58,62),34),'TPT':('TPT',(1,1,3),(58,60,67,70,74),46),'HRN':('HRN',(1,2,3),(46,50,53,57),29),'TUB':('TUB',(1,2,3),(34,41,46,50),22),'FLG':(1,None,(55,62,67,72),46),'BTB':(4,None,(38,43,50,57),34),'EUP':(5,None,(45,50,55,60),34),'TBF':(6,None,(37,41,46,52),29)}[NAME]
+NAME=sys.argv[1];SET={'TBN':('OTB',(1,3,5),(46,50,53,58,62,67),34),'TPT':('TPT',(1,1,3),(58,62,65,69,72,77),46),'HRN':('HRN',(1,2,3),(46,50,53,58,62,67),29),'TUB':('TUB',(1,2,3),(31,36,41,45,50),22),'FLG':(1,None,(58,62,65,69,73),46),'BTB':(4,None,(38,43,50,57),34),'EUP':(5,None,(45,50,55,60),34),'TBF':(6,None,(36,41,45,50,54),29)}[NAME]
 r=pickle.load(open('/home/claude/work/brass.pkl','rb'));K=20
 def spec(q): t=q['t'];s=(t>.4)&(t<1.4);P=(abs(q['A'][:,s])**2).mean(1);P=np.append(P,np.full(K,1e-12))[:K];return np.maximum(10*np.log10(P/P.sum()+1e-9),-48)
 T={}
@@ -16,6 +16,12 @@ else:
           c=[spec(q) for q in r if q['name']==SET[0] and q['key']==near and q['v']==v] or [spec(q) for q in r if q['name']==SET[0] and q['key']==near]
           T[near,l]=np.mean(c,0)
       if NAME=='TPT': T[near,1]=.5*(T[near,0]+T[near,2])
+G_=f'/home/claude/work/goal_{NAME}.json'
+if os.path.exists(G_):   # a better goal than the sample library
+    q_=json.load(open(G_));A_=sorted({int(a.split(',')[0]) for a in q_});T={}
+    for k in SET[2]:
+        n=min(A_,key=lambda a:abs(a-k))
+        for l in range(3): T[n,l]=np.maximum(np.array(q_[f'{n},{l}']),-48)
 keys=sorted({k for k,_ in T})
 def finger(key):
     b=(99,)

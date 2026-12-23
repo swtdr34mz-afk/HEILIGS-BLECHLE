@@ -4,13 +4,19 @@ Brass, all computed, no samples. Work happens on the branch `test/first-sound`; 
 
 ## State
 - DEEP CHOIR (`Knobs::choir`): the additive engine in `dsp/brass.h`. It is the signature sound and must never change (check: `tools/demos.py` number 2 against a saved render, difference below -100 dB).
-- Soloists and sections (everything else): **blown**, new in round 4.
+- Soloists and sections (everything else): **blown**, new in round 4, refitted to real players in round 5.
   - `dsp/lips.h` the physics: outward-striking lip, 16 moving tube resonances, flow and pressure solved at once, wave steepening to the bell (never folds over), radiation.
   - `dsp/player.h` the player: breath shot and tongue, slide that really moves, valves one by one (plus thumb valve of the horn, fourth valve), lips crossing partials, ear, shape of a held note, piston knock, body EQ, mutes.
   - `dsp/kinds.inc` written by `tools/kinds.py`: parts per instrument (from `tools/fit_lips.py`), tuning and loudness tables, mutes. **Any change in lips.h or in the breath levels needs `python3 kinds.py` again**, otherwise it plays out of tune.
-- The old additive soloist code in `brass.h` (Shift, begin, move, land, arc, the `p.solo` parts of `block`) is dead now. Remove once round 4 is accepted.
+- The old additive soloist code in `brass.h` (Shift, begin, move, land, arc, the `p.solo` parts of `block`) is dead now. Remove once the sound is accepted.
+
+## Goal recordings (round 5)
+The owner's own reference folder on his desktop (`BLECHLE`: Posaune 1-3, Trompete 1-5, Waldhorn 1-3) plus flugelhorn, two tubas and two brass orchestras. For measuring and comparing only: never into the repo, the plugin or public. Ask for them again in a new chat.
+- `tools/userbone.py` finds the notes, attacks, endings and colours; `tools/goals.py` turns them into goals for `fit_lips.py`; then `kinds.py`.
 
 ## Learned
+- What real players do: the fundamental is strong (the sample library lost it); notes begin DARK and open within 80 ms; trumpet notes grow by 3-5 dB; the trombone's arm leaves early and drags the old note along, a soft tongue (50 ms, 15 dB), lands beside the note and swings in; horn and tuba play arches; the tuba has nothing above 1 kHz; no vibrato on the trombone; breath is heard between phrases; a brass orchestra is uncorrelated left to right above 80 Hz.
+- The recordings are all of middle strength: soft and loud colours come from a tilt tied to the breath (`tiltG`), check that loud stays brighter.
 - Church look rejected, night city (1989 film mood, no emblem or figure) accepted. Choir accepted: "exactly the style".
 - Painted overtones, however well measured, were always heard as "generated". Physics gives the behaviour, the measurement gives the colour.
 - Clicks were numerics: flow and pressure one sample apart chatter; a delay that moves faster than the wave folds it over.
@@ -22,6 +28,6 @@ Brass, all computed, no samples. Work happens on the branch `test/first-sound`; 
 - Not checked: by ear, in a DAW, Windows, Mac. Horn, tuba, flugelhorn, euphonium have no real phrase to compare with.
 
 ## Next
-1. Verdict on round 4 (examples 3 to 9).
+1. Verdict on round 5 (examples 3 to 9 and the side by side files).
 2. Plugin shell from PUSTEKUCHEN `src/`, night look (`tools/design/`), test version for Windows (PR with `test` and `hold`).
 3. Panel: edge below the skyline, stripes at the bottom, knobs less alike, glow, Ko-fi and ? button, section zoom, welcome card, manual, icon, homepage card.
