@@ -29,8 +29,13 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 - Balance: low players hold back when somebody plays above (`DUCK`), test 'right hand' in `hb_test`. DEEP CHOIR is left as approved.
 - DEEP CHOIR and ENSEMBLE: by the bells and the display, no buttons.
 
+## Test version 3 (the owner's notes on version 2: "sound much better now")
+- Every sound: SLIDE 0, POLY, MPE off. SAG default MEDIUM (confirmed as the best).
+- ENSEMBLE: trumpets come in from key 60 on, softer and rounder (`tools/ens.py`, table in `ens_parts.py` = `play()` in the processor). MIXER view (`City::mixer`, `Fader`): four faders with meters, only while the ENSEMBLE plays, saved with the sound. Pictures: `front.py mixer|cap`.
+- TAPE (`dsp/tape.h`, `tools/tape_test.cpp`): .4 in INIT, ENSEMBLE, NIGHT TRUMPET, 0 in DEEP CHOIR (stays as approved). STAGE is gone, HALL brings it along.
+
 ## Open
-1. The owner's verdict on test version 2.
+1. The owner's verdict on test version 3, and whether DEEP CHOIR also wants TAPE.
 2. No recordings yet for flugelhorn, euphonium, bass trombone, mutes.
 3. Before release: homepage card and manual page with credit, unremarkable check on Mac and Linux, independent reviewer, release note with `[major]`.
 

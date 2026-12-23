@@ -12,7 +12,7 @@ using namespace hb_ui; using namespace hbp; using juce::Colour;
 namespace {
 const Colour AMBER(0xffffa94a), INK(0xffffc98a);      /* one light for everything that shines: the amber of the street */
 constexpr int YK = 818, FRAMES = 96, KNOB = 140;
-constexpr int rowK[11] = { SLIDE, TONGUE, METAL, BODY, LIFE, VIB, RATE, STAGE, HALL, SIZE, VOL };
+constexpr int rowK[11] = { SLIDE, TONGUE, METAL, BODY, LIFE, VIB, RATE, HALL, SIZE, TAPE, VOL };
 int col(int i) { return juce::roundToInt(50 + 1400.0 / 12 * (i + 0.5)); }
 const juce::Rectangle<int> WINDOW(50, 44, 1400, 576), DISPLAY(1139, 645, 302, 32), PREV(1139, 645, 34, 32), NEXT(1407, 645, 34, 32), SAVE(1357, 645, 50, 32), NAME(1173, 645, 184, 32);
 /* a square picture made for the screen's pixels, put exactly on them (while the window is being resized it only stretches) */
@@ -117,39 +117,82 @@ void Pearl::mouseDown(const juce::MouseEvent &e)
 namespace { struct Bell { float x, y, r; int inst; }; const Bell BELL[City::BELLS] = { { 700, 330, 206, CHOIR }, { 338, 400, 150, hb::flow::TUB }, { 1062, 400, 150, hb::flow::HRN }, { 115, 246, 106, hb::flow::TPT }, { 1285, 246, 106, hb::flow::TBN }, { 1295, 480, 78, ENSEMBLE }, { 105, 480, 78, ENSEMBLE }, { 398, 176, 56, ENSEMBLE } };
 /* the lit windows of the machine: middle, half width, half height */
 const float LIGHTS[][4] = { { 228, 152, 8, 31 }, { 260, 144, 8, 39 }, { 1172, 152, 8, 31 }, { 1140, 144, 8, 39 }, { 210, 519, 6, 31 }, { 1190, 519, 6, 31 }, { 1002, 178, 8, 30 }, { 1030, 169, 8, 39 }, { 1058, 178, 8, 30 } }; }
-void City::fit(int w, int h) { night = pics::image(pics::sized("night_jpg", w, h)); repaint(); }
+City::City(Panel &p) : panel(p) { setOpaque(true); for (int i = 0; i < NMIX; i++) { auto *f = faders.add(new Fader(p, i)); f->setBounds(Fader::x(i) - 48, 206, 154, 290); addChildComponent(f); } }
+void City::fit(int w, int h) { night = pics::image(pics::sized("night_jpg", w, h)); deck = pics::image(pics::sized("mixer_jpg", w, h)); repaint(); }
+void City::mixer(bool open) { if (open == mix) return; mix = open; for (auto *f : faders) f->setVisible(open); hover = -1; repaint(); }
 int City::who(juce::Point<int> p) { for (auto &b : BELL) if (p.toFloat().getDistanceFrom({ b.x, b.y }) < b.r) return b.inst; return -1; }
-void City::mouseMove(const juce::MouseEvent &e) { const int h = who(e.getPosition()); if (h != hover) { hover = h; setMouseCursor(h >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); if (h >= 0) panel.say(instName(h), 900); } }
-void City::mouseExit(const juce::MouseEvent &) { hover = -1; }
-void City::mouseDown(const juce::MouseEvent &e) { if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(INST)); return; } if (const int i = who(e.getPosition()); i >= 0) panel.choose(i); }
+void City::mouseMove(const juce::MouseEvent &e)
+{
+    const bool t = tabThere && tab().contains(e.getPosition()); if (t != tabOver) { tabOver = t; repaint(tab().expanded(4)); }
+    const int h = t || mix ? -1 : who(e.getPosition()); setMouseCursor(t || h >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); if (h != hover) { hover = h; if (h >= 0) panel.say(instName(h), 900); }
+}
+void City::mouseExit(const juce::MouseEvent &) { hover = -1; if (tabOver) { tabOver = false; repaint(tab().expanded(4)); } }
+void City::mouseDown(const juce::MouseEvent &e)
+{
+    if (tabThere && tab().contains(e.getPosition())) { mixer(!mix); return; }
+    if (mix) return;
+    if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(INST)); return; } if (const int i = who(e.getPosition()); i >= 0) panel.choose(i);
+}
 void City::step(float dt)
 {
-    const int inst = juce::roundToInt(panel.proc.value(INST)); float all = 0;
+    const int inst = juce::roundToInt(panel.proc.value(INST)); float all = 0; if (const bool t = inst == ENSEMBLE; t != tabThere) { tabThere = t; if (!t) mixer(false); repaint(tab().expanded(4)); } if (mix) for (auto *f : faders) f->tick(dt);
     for (int i = 0; i < 5; i++) all = juce::jmax(all, panel.proc.breathOf(i));
     for (int i = 0; i < BELLS; i++) {
         const int who = BELL[i].inst; const bool lit = inst == who || (inst == ENSEMBLE && who < CHOIR) || (inst == CHOIR && (who == hb::flow::TUB || who == ENSEMBLE)); const float br = who < CHOIR ? panel.proc.breathOf(who) : 0, ch = panel.proc.breathOf(4);
         const float blown = who == CHOIR ? ch : who == ENSEMBLE ? (inst == ENSEMBLE || inst == CHOIR ? 0.8f * all : 0.0f) : juce::jmax(br, who == hb::flow::TUB ? 0.8f * ch : 0.0f), to = (lit ? 0.20f : hover == who ? 0.12f : 0.0f) + 0.80f * blown, shade = lit || blown > 0.02f ? 0.0f : hover == who ? 0.16f : 0.42f;
         if (first) { glow[i] = to; dim[i] = shade; } glow[i] += (to - glow[i]) * juce::jmin(1.0f, dt * (to > glow[i] ? 22.0f : 7.0f)); dim[i] += (shade - dim[i]) * juce::jmin(1.0f, dt * 7); if (std::abs(glow[i] - to) < 0.002f) glow[i] = to; if (std::abs(dim[i] - shade) < 0.002f) dim[i] = shade;
-        if (first || std::abs(glow[i] - shown[i]) > 0.006f || std::abs(dim[i] - dimShown[i]) > 0.006f || (glow[i] == to && shown[i] != to) || (dim[i] == shade && dimShown[i] != shade)) { shown[i] = glow[i]; dimShown[i] = dim[i]; const float r = BELL[i].r * 1.5f; repaint(juce::Rectangle<float>(2 * r, 2 * r).withCentre({ BELL[i].x, BELL[i].y }).getSmallestIntegerContainer()); } }
+        if (first || std::abs(glow[i] - shown[i]) > 0.006f || std::abs(dim[i] - dimShown[i]) > 0.006f || (glow[i] == to && shown[i] != to) || (dim[i] == shade && dimShown[i] != shade)) { shown[i] = glow[i]; dimShown[i] = dim[i]; const float r = BELL[i].r * 1.5f; if (!mix) repaint(juce::Rectangle<float>(2 * r, 2 * r).withCentre({ BELL[i].x, BELL[i].y }).getSmallestIntegerContainer()); else for (int f = 0; f < NMIX; f++) if (mixOf(f) == who) repaint(juce::Rectangle<int>(166, 166).withCentre({ Fader::x(f), 110 })); } }
     town += (all - town) * juce::jmin(1.0f, dt * (all > town ? 9.0f : 1.6f)); if (all < 0.002f && town < 0.006f) town = 0;
-    if (std::abs(town - townShown) > 0.012f || (town == 0 && townShown != 0)) { townShown = town; for (auto &l : LIGHTS) repaint(juce::Rectangle<float>(8 * l[2] + 40, 2 * l[3] + 60).withCentre({ l[0], l[1] }).getSmallestIntegerContainer()); }
+    if (!mix && std::abs(town - townShown) > 0.012f || (town == 0 && townShown != 0)) { townShown = town; for (auto &l : LIGHTS) repaint(juce::Rectangle<float>(8 * l[2] + 40, 2 * l[3] + 60).withCentre({ l[0], l[1] }).getSmallestIntegerContainer()); }
     first = false;
+}
+/* one bell's light: in the city, and in the round windows of the mixer */
+void City::bell(juce::Graphics &g, int i, juce::Point<float> p, float r, bool around)
+{
+    const float k = juce::jlimit(0.0f, 1.0f, shown[i]), d = dimShown[i], R = r * 1.48f; auto disc = [&](float q, juce::ColourGradient c) { g.setGradientFill(c); g.fillEllipse(p.x - q, p.y - q, 2 * q, 2 * q); };
+    if (d > 0.003f) { g.setColour(Colour(0xff04060a).withAlpha(d)); g.fillEllipse(p.x - r, p.y - r, 2 * r, 2 * r); }
+    if (k <= 0.003f) return;
+    if (around) { juce::ColourGradient halo(Colour(0xffff9336).withAlpha(0.0f), p.x, p.y, Colour(0xffff9336).withAlpha(0.0f), p.x + R, p.y, true); halo.addColour(0.60, Colour(0xffff9336).withAlpha(0.0f)); halo.addColour(0.68, Colour(0xffff9336).withAlpha(0.20f * k)); halo.addColour(0.80, Colour(0xffff7a20).withAlpha(0.07f * k)); disc(R, halo); }      /* on the machine around it */
+    juce::ColourGradient wall(Colour(0xffff9a3c).withAlpha(0.66f * k), p.x, p.y, Colour(0xffff7a1c).withAlpha(0.04f * k), p.x + r * 0.985f, p.y, true); wall.addColour(0.30, Colour(0xffff8a2c).withAlpha(0.52f * k)); wall.addColour(0.62, Colour(0xffff7a1c).withAlpha(0.20f * k)); disc(r * 0.985f, wall);
+    const float t = r * (0.30f + 0.07f * k); juce::ColourGradient core(Colour(0xfffff0cf).withAlpha(juce::jmin(1.0f, 1.05f * k * k + 0.10f * k)), p.x, p.y, Colour(0x00ff9a3c), p.x + t, p.y, true); core.addColour(0.42, Colour(0xffffcf86).withAlpha(0.80f * k * k)); core.addColour(0.72, Colour(0xffffa44a).withAlpha(0.34f * k)); disc(t, core);      /* the throat, white hot at full breath */
+}
+void City::tabPaint(juce::Graphics &g)      /* the way into the mixer and back, in the middle below the great bell */
+{
+    if (!tabThere) return; const auto t = tab().toFloat(); g.setColour(Colour(0xff07090c).withAlpha(0.88f)); g.fillRoundedRectangle(t, 5); g.setColour(AMBER.withAlpha(tabOver ? 1.0f : 0.75f)); g.drawRoundedRectangle(t.reduced(0.6f), 4.6f, 1.1f);
+    g.setColour(tabOver ? INK.brighter(0.2f) : INK); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(16).withExtraKerningFactor(0.12f)); g.drawText(mix ? "CITY" : "MIXER", t, juce::Justification::centred, false);
 }
 void City::paint(juce::Graphics &g)
 {
     if (!night.isValid()) { g.fillAll(Colour(0xff05070b)); return; }
-    g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.drawImage(night, getLocalBounds().toFloat());
+    g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.drawImage(mix ? deck : night, getLocalBounds().toFloat());
     juce::Graphics::ScopedSaveState keep(g); juce::Path edge; edge.addRoundedRectangle(getLocalBounds().toFloat().reduced(2), 11); g.reduceClipRegion(edge); const auto clip = g.getClipBounds().toFloat();
-    if (townShown > 0) for (auto &l : LIGHTS) { const float w = 3.4f * l[2] + 16, h = l[3] + 26; if (!clip.intersects(juce::Rectangle<float>( l[0] - w, l[1] - h, 2 * w, 2 * h ))) continue; juce::ColourGradient q(Colour(0xffffb060).withAlpha(0.42f * townShown), 0, 0, Colour(0x00ff8a30), 1, 0, true); q.addColour(0.4, Colour(0xffff9a40).withAlpha(0.18f * townShown)); juce::Graphics::ScopedSaveState s(g); g.addTransform(juce::AffineTransform::scale(w, h).translated(l[0], l[1])); g.setGradientFill(q); g.fillEllipse(-1, -1, 2, 2); }
-    for (int i = 0; i < BELLS; i++) {
-        const auto &b = BELL[i]; const float k = juce::jlimit(0.0f, 1.0f, shown[i]), d = dimShown[i], R = b.r * 1.48f; if (!clip.intersects(juce::Rectangle<float>( b.x - R, b.y - R, 2 * R, 2 * R ))) continue;
-        auto disc = [&](float r, juce::ColourGradient q) { g.setGradientFill(q); g.fillEllipse(b.x - r, b.y - r, 2 * r, 2 * r); };
-        if (d > 0.003f) { g.setColour(Colour(0xff04060a).withAlpha(d)); g.fillEllipse(b.x - b.r, b.y - b.r, 2 * b.r, 2 * b.r); }
-        if (k <= 0.003f) continue;
-        juce::ColourGradient halo(Colour(0xffff9336).withAlpha(0.0f), b.x, b.y, Colour(0xffff9336).withAlpha(0.0f), b.x + R, b.y, true); halo.addColour(0.60, Colour(0xffff9336).withAlpha(0.0f)); halo.addColour(0.68, Colour(0xffff9336).withAlpha(0.20f * k)); halo.addColour(0.80, Colour(0xffff7a20).withAlpha(0.07f * k)); disc(R, halo);      /* on the machine around it */
-        juce::ColourGradient wall(Colour(0xffff9a3c).withAlpha(0.66f * k), b.x, b.y, Colour(0xffff7a1c).withAlpha(0.04f * k), b.x + b.r * 0.985f, b.y, true); wall.addColour(0.30, Colour(0xffff8a2c).withAlpha(0.52f * k)); wall.addColour(0.62, Colour(0xffff7a1c).withAlpha(0.20f * k)); disc(b.r * 0.985f, wall);
-        const float t = b.r * (0.30f + 0.07f * k); juce::ColourGradient core(Colour(0xfffff0cf).withAlpha(juce::jmin(1.0f, 1.05f * k * k + 0.10f * k)), b.x, b.y, Colour(0x00ff9a3c), b.x + t, b.y, true); core.addColour(0.42, Colour(0xffffcf86).withAlpha(0.80f * k * k)); core.addColour(0.72, Colour(0xffffa44a).withAlpha(0.34f * k)); disc(t, core);      /* the throat, white hot at full breath */
-    }
+    if (mix) {
+        for (int f = 0; f < NMIX; f++) for (int i = 0; i < BELLS; i++) if (BELL[i].inst == mixOf(f)) {
+            const juce::Point<float> p((float)Fader::x(f), 110); const float r = 80.5f, z = r / BELL[i].r; if (!clip.intersects(juce::Rectangle<float>(2 * r, 2 * r).withCentre(p))) continue;
+            juce::Graphics::ScopedSaveState s(g); juce::Path round; round.addEllipse(p.x - r, p.y - r, 2 * r, 2 * r); g.reduceClipRegion(round); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+            const float u = 1400.0f / (float)night.getWidth(); g.drawImageTransformed(night, juce::AffineTransform::scale(u).translated(-BELL[i].x, -BELL[i].y).scaled(z).translated(p.x, p.y)); bell(g, i, p, r, false);
+            juce::ColourGradient in(juce::Colours::transparentBlack, p.x, p.y, juce::Colours::black.withAlpha(0.6f), p.x + r, p.y, true); in.addColour(0.86, juce::Colours::transparentBlack); g.setGradientFill(in); g.fillEllipse(p.x - r, p.y - r, 2 * r, 2 * r); }      /* the ring's shadow */
+        tabPaint(g); return; }
+    if (townShown > 0) for (auto &l : LIGHTS) { const float w = 3.4f * l[2] + 16, h = l[3] + 26; if (!clip.intersects(juce::Rectangle<float>(l[0] - w, l[1] - h, 2 * w, 2 * h))) continue; juce::ColourGradient q(Colour(0xffffb060).withAlpha(0.42f * townShown), 0, 0, Colour(0x00ff8a30), 1, 0, true); q.addColour(0.4, Colour(0xffff9a40).withAlpha(0.18f * townShown)); juce::Graphics::ScopedSaveState s(g); g.addTransform(juce::AffineTransform::scale(w, h).translated(l[0], l[1])); g.setGradientFill(q); g.fillEllipse(-1, -1, 2, 2); }
+    for (int i = 0; i < BELLS; i++) { const float R = BELL[i].r * 1.48f; if (clip.intersects(juce::Rectangle<float>(BELL[i].x - R, BELL[i].y - R, 2 * R, 2 * R))) bell(g, i, { BELL[i].x, BELL[i].y }, BELL[i].r, true); }
+    tabPaint(g);
+}
+
+Fader::Fader(Panel &p, int w) : Control(p, MIXTUB + w), which(w), panel(p) {}
+float Fader::at() const { return (float)BOTTOM - panel.proc.param(param)->getValue() * (BOTTOM - TOP) - (float)getY(); }
+bool Fader::hitTest(int x, int y) { return std::abs(x - 48) < 26 && std::abs((float)y - at()) < 42; }
+void Fader::tick(float dt)
+{
+    const float in = juce::jlimit(0.0f, 1.0f, (juce::Decibels::gainToDecibels(panel.proc.level(mixOf(which)), -60.0f) + 34) / 44); meter = in > meter ? in : juce::jmax(in, meter - dt * 0.9f); const float v = panel.proc.param(param)->getValue();
+    if (std::abs(v - drawn) > 1e-5f) { drawn = v; repaint(); panel.repaintDisplay(param); } if (std::abs(meter - meterShown) > 0.012f || (meter == 0 && meterShown != 0)) { meterShown = meter; repaint(134, 14, 20, 262); }
+    if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) repaint();
+}
+void Fader::paint(juce::Graphics &g)
+{
+    const int n = 20; const float top = (float)(TOP - getY()), h = (float)(BOTTOM - TOP) / n;      /* the meter: twenty small lamps behind the metal, lit from below */
+    for (int i = 0; i < n; i++) { const float on = juce::jlimit(0.0f, 1.0f, meterShown * n - (float)i); const juce::Rectangle<float> r(140, top + (float)(n - 1 - i) * h + 2.2f, 8, h - 4.4f); g.setColour(Colour(0xff050505)); g.fillRoundedRectangle(r.expanded(1), 2); g.setColour(Colour(0xff3a2412)); g.fillRoundedRectangle(r, 1.6f); if (on > 0) { g.setColour(Colour(0xffff8a2c).withAlpha(0.20f * on)); g.fillRoundedRectangle(r.expanded(3, 2), 3); g.setColour((i > 17 ? Colour(0xffff6a2c) : Colour(0xffffb45c)).withAlpha(on)); g.fillRoundedRectangle(r, 1.6f); g.setColour(Colour(0xfffff0d0).withAlpha(0.55f * on)); g.fillRoundedRectangle(r.reduced(2.2f, 2.4f), 1); } }
+    if (const auto &c = panel.caps; c.isValid()) { const int q = c.getHeight(); g.setImageResamplingQuality(juce::Graphics::highResamplingQuality); g.setOpacity(1); const float s = 130; g.drawImage(c, juce::roundToInt(48 + 5 - s / 2), juce::roundToInt(at() + 5 - s / 2), (int)s, (int)s, which * q, 0, q, q); }
+    if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) { g.setColour(AMBER); g.drawRoundedRectangle(juce::Rectangle<float>(48 - 27, at() - 43, 54, 86), 6, 2); }
 }
 
 Panel::Panel(BlechleProcessor &p) : proc(p), window(*this)
@@ -162,7 +205,7 @@ Panel::Panel(BlechleProcessor &p) : proc(p), window(*this)
     pearl(SAG, 0, { 450, 661 }, { 420, 629, 96, 64 }); pearl(CLEAN, 1, { 1050, 661 }, { 984, 629, 96, 64 });
     for (int i = 0; i < 11; i++) { auto *c = controls.add(new Control(*this, rowK[i])); c->setBounds(col(i + 1) + 7 - KNOB / 2, YK + 7 - KNOB / 2, KNOB, KNOB); addAndMakeVisible(c); }
     help.withManual(kManual, "HEILIGS BLECHLE"); help.setBounds(244, 647, 28, 28); addAndMakeVisible(help); kofi.setBounds(280, 647, 28, 28); addAndMakeVisible(kofi);
-    tag = pics::load("swtdr34mztag_png");
+    tag = pics::load("swtdr34mztag_png"); caps = pics::load("caps_png");
     entry.setBounds(NAME.reduced(2, 2)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff17130a)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry);
@@ -172,7 +215,7 @@ Panel::Panel(BlechleProcessor &p) : proc(p), window(*this)
 std::vector<szoom::Section> Panel::sections()
 {
     std::vector<szoom::Section> v; const float w = 1400.0f / 12;
-    for (auto q : { std::pair<int, int> { 0, 2 }, { 3, 5 }, { 6, 7 }, { 8, 10 }, { 11, 11 } }) {
+    for (auto q : { std::pair<int, int> { 0, 2 }, { 3, 5 }, { 6, 7 }, { 8, 9 }, { 10, 11 } }) {
         const float x = 50 + w * (float)q.first, wide = w * (float)(q.second - q.first + 1);
         v.push_back({ { x + 2, 722, wide - 4, 194 }, juce::Rectangle<float>(x, 722, wide, 26).withSizeKeepingCentre(116, 26) }); }
     return v;
@@ -217,6 +260,7 @@ void Panel::paint(juce::Graphics &g)
     g.setColour(AMBER.withAlpha(0.8f)); g.setFont(juce::Font(juce::FontOptions(face)).withHeight(14).withExtraKerningFactor(0.06f)); g.drawText(entry.isVisible() ? "OK" : "SAVE", SAVE, juce::Justification::centred, false); g.drawRoundedRectangle(SAVE.toFloat().withSizeKeepingCentre(46, 20), 4, 1.0f);
     { juce::Graphics::ScopedSaveState s(g); juce::Path c; c.addRoundedRectangle(r, 4); g.reduceClipRegion(c); g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.10f), r.getX() + 60, r.getY(), juce::Colours::transparentWhite, r.getX() + 90, r.getBottom() + 6, false)); g.fillRect(r); }
 }
+void Panel::repaintDisplay(int p) { if (p == shown) repaint(DISPLAY); }
 void Panel::show(int p) { shown = p; repaint(DISPLAY.expanded(2)); }
 void Panel::say(const juce::String &t, double ms) { note = t; noteEnd = juce::Time::getMillisecondCounterHiRes() + ms; repaint(DISPLAY.expanded(2)); }
 void Panel::choose(int i)
@@ -294,7 +338,7 @@ BlechleEditor::BlechleEditor(BlechleProcessor &p) : AudioProcessorEditor(p), pan
     tips->setFinder([this](juce::Component &c, juce::Point<int> at) {
         swtd::Found f; if (auto *k = dynamic_cast<hb_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
         else if (auto *b = dynamic_cast<hb_ui::Pearl *>(&c)) f.label = b->param == MPE || b->param == SAG || b->param == CLEAN ? juce::String(DEF[b->param].name) : shownAs(b->param, (float)b->value);
-        else if (&c == &panel.window) f.label = "THE BELLS";
+        else if (&c == &panel.window) f.label = juce::roundToInt(proc.value(INST)) == ENSEMBLE && (panel.window.mixing() || City::tab().contains(at)) ? "MIXER" : "THE BELLS";
         else if (&c == &panel) f.label = panel.at(at);
         return f; });
     values = std::make_unique<swtd::ValueEntry>(this, *tips);

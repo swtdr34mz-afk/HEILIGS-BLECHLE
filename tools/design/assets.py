@@ -28,3 +28,8 @@ def sprite(im,edge=.22):
 F=[sprite(Image.open(f'{src}/knob{k:02d}.png')) for k in range(96)]; w=F[0][0].size[0]; s=Image.new('RGB',(12*w,8*w))
 for k,(c,_) in enumerate(F): s.paste(c,(k%12*w,k//12*w))
 jpg(s,'knobs',90); F[0][1].save(f'{out}/knobs_alpha.png')
+# the mixer: the same frame around it, the faders' caps in one strip
+a=np.asarray(Image.open(f'{src}/mixer.png').convert('RGB')).astype(float); jpg(Image.composite(Image.fromarray((a*sh[...,None]).clip(0,255).astype('uint8')),frame,m),'mixer',90)
+s=Image.new('RGBA',(4*260,260))
+for k in range(4): c,al=sprite(Image.open(f'{src}/cap{k}.png')); c=c.convert('RGBA'); c.putalpha(al); s.paste(c,(k*260,0))
+s.save(f'{out}/caps.png')

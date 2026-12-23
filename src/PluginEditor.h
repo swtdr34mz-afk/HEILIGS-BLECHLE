@@ -30,6 +30,17 @@ private:
     void wear(int size);
     Panel &panel; float start = 0; bool open = false; const float shade; juce::Image made; int madeFor = 0;
 };
+class Fader : public Control        /* one of the ENSEMBLE's: the cap, its scale, a meter beside it */
+{
+public:
+    Fader(Panel &p, int which);
+    void paint(juce::Graphics &) override;
+    bool hitTest(int, int) override;
+    void tick(float dt);
+    static constexpr int TOP = 226, BOTTOM = 472; static int x(int which) { return 175 + 350 * which; }
+private:
+    float at() const; const int which; Panel &panel; float meter = 0, meterShown = -1;
+};
 class Pearl : public juce::Component        /* a button of mother of pearl, lit from within */
 {
 public:
@@ -44,7 +55,7 @@ private:
 class City : public juce::Component         /* the window: the bells, their light */
 {
 public:
-    explicit City(Panel &p) : panel(p) { setOpaque(true); }
+    explicit City(Panel &);
     void paint(juce::Graphics &) override;
     void mouseMove(const juce::MouseEvent &) override;
     void mouseExit(const juce::MouseEvent &) override;
@@ -54,8 +65,12 @@ public:
     static int who(juce::Point<int>);        /* the instrument there, -1: none */
     float light(int i) const { return glow[i]; }
     enum { BELLS = 8 };
+    void mixer(bool open); bool mixing() const { return mix; }      /* the ENSEMBLE's mixer in place of the city */
+    static juce::Rectangle<int> tab() { return { 654, 543, 92, 24 }; }
+    juce::OwnedArray<Fader> faders;
 private:
-    Panel &panel; juce::Image night; float glow[BELLS] {}, shown[BELLS] {}, dim[BELLS] {}, dimShown[BELLS] {}, town = 0, townShown = -1; int hover = -1; bool first = true;
+    void bell(juce::Graphics &, int i, juce::Point<float> at, float r, bool halo); void tabPaint(juce::Graphics &);
+    Panel &panel; bool mix = false, tabOver = false, tabThere = false; juce::Image night, deck; float glow[BELLS] {}, shown[BELLS] {}, dim[BELLS] {}, dimShown[BELLS] {}, town = 0, townShown = -1; int hover = -1; bool first = true;
 };
 class Help : public swtd::HelpButton
 {
@@ -85,7 +100,7 @@ public:
     swtd::KofiButton kofi; Help help { "heiligs-blechle" };
     struct Look { juce::Image back; std::vector<juce::Image> knob; int knobSize = 0; double px = 0; };      /* the front, made for one size */
     const Look &look() const { return zoomed && closer.px > 0 ? closer : plain; }
-    juce::Image tag; juce::Typeface::Ptr face;
+    juce::Image tag, caps; void repaintDisplay(int p); juce::Typeface::Ptr face;
 private:
     static void make(Look &, double s);
     Look plain, closer; bool zoomed = false;

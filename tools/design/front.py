@@ -50,7 +50,7 @@ def knob(x,y,v=0,par=None):
     e.rotation_euler[2]=math.radians(135-270*v); return e
 # ---- the layout (panel units), shared with src/PluginEditor.cpp
 YK=818; PX=lambda i:round(50+1400/12*(i+.5))
-KN_=[('SLIDE',1),('TONGUE',2),('METAL',3),('BODY',4),('LIFE',5),('VIBRATO',6),('RATE',7),('STAGE',8),('HALL',9),('SIZE',10),('VOLUME',11)]
+KN_=[('SLIDE',1),('TONGUE',2),('METAL',3),('BODY',4),('LIFE',5),('VIBRATO',6),('RATE',7),('HALL',8),('SIZE',9),('TAPE',10),('VOLUME',11)]
 PEARLS=[(PX(0)-34,y) for y in (776,820,864)]+[(450,661),(1050,661)]
 def ticks(x,y,n=11,m=silver):
     for k in range(n):
@@ -82,7 +82,7 @@ def panel():
     def head(tx,i,j):
         xa,xb,y=PX(i)-46,PX(j)+46,734; w=len(tx)*5.7+13; m=(xa+xb)/2; text(tx,m,y,.004,.185,'Barlow-SemiBold',silver,sp=1.35)
         if m-w-6>xa+14: (line(xa,m-w-6,y), line(m+w+6,xb,y))
-    for t,i,j in (('PLAY',0,2),('SOUND',3,5),('VIBRATO',6,7),('ROOM',8,10),('OUT',11,11)): head(t,i,j)
+    for t,i,j in (('PLAY',0,2),('SOUND',3,5),('VIBRATO',6,7),('ROOM',8,9),('OUT',10,11)): head(t,i,j)
     for n,i in KN_: ticks(PX(i),YK); text({'VIBRATO':'DEPTH'}.get(n,n),PX(i),YK+78,.004,.185,'Barlow-Bold',silver,sp=1.04)
     for x,y in PEARLS: q=U(x,y); q=(q[0],q[1]); o0=len(C.sc.objects); pearl(q); 
     for o in C.sc.objects:
@@ -129,3 +129,29 @@ if what in('panel','look'):
 elif what=='knob':
     catch(); e=knob(750,480); lights(); camera(.07,-.07,1.40,1.40,190); n=96
     for k in (range(n) if len(sys.argv)<6 else map(int,sys.argv[5:])): e.rotation_euler[2]=math.radians(135-270*k/(n-1)); go(f'{out}/knob{k:02d}.png',spp)
+# ---- the mixer of the ENSEMBLE: it takes the place of the window (1400 x 576 units from 50,44); shared with src/PluginEditor.cpp
+elif what in('mixer','cap'):
+    MX=(175,525,875,1225); NAMES=('TUBA','TROMBONE','FRENCH HORN','TRUMPET'); Y0,Y1=226,472; W_=lambda x,y:(50+x,44+y)
+    if what=='mixer':
+        q=U(750,332); slab(rr(*q,14.2,5.96,.13),[rr(*U(*W_(x,110)),1.66,1.66,.829,24) for x in MX]+[rr(*U(*W_(x,(Y0+Y1)/2)),.085,(Y1-Y0+44)/100,.042) for x in MX],-.3,.0,gren,.012); box(q[0],q[1],-.5,14.4,6.2,.05,gap,0)
+        for x in MX:
+            c=U(*W_(x,110)); link(lathe([(.80,-.02),(.80,.05),(.825,.085),(.87,.09),(.905,.06),(.915,.0)],chrome,160),'ring',None,(*c,0))
+            for k in range(4): a=math.radians(45+90*k); link(lathe([(.030,0),(.030,.010),(.02,.024),(.004,.028)],edge,24),'rv',None,(c[0]+1.02*math.cos(a),c[1]+1.02*math.sin(a),0))
+            for db in (6,3,0,-3,-6,-12,-18,-24,-30):
+                y=Y1-(db+30)/36*(Y1-Y0); big=db in(0,); e=U(*W_(x,y))
+                for sx in (-1,1): box(e[0]+sx*(.37+(.05 if big else 0)),e[1],.002,.20 if big else .12,.018 if big else .012,.004,silver,0)
+                if db not in(3,-3): text({-30:'OFF',0:'0'}.get(db,('+' if db>0 else '')+str(db)),W_(x,y)[0]-66,W_(x,y)[1],.004,.15,'Barlow-SemiBold',silver,'RIGHT')
+            n=NAMES[MX.index(x)]; text(n,W_(x,516)[0],W_(x,516)[1],.004,.20,'Barlow-Bold',silver,sp=1.08)
+        for x in (350,700,1050): e=U(*W_(x,270)); box(e[0],e[1],.002,.012,4.3,.004,dim,0)
+        for x,y in ((22,22),(1378,22),(22,554),(1378,554)): screw(*W_(x,y),0,edge)
+        lights(); camera(*U(750,332),14,5.76,200); go(f'{out}/mixer.png',spp)
+    else:      # a tall, ribbed cap with a hollow for the finger and one lit line
+        catch()
+        cu=bpy.data.curves.new('c','CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; sp=cu.splines.new('POLY'); h=.40; pr=[(-h,0),(-h,.20),(-h+.05,.34),(-.15,.36),(-.07,.325),(0,.305),(.07,.325),(.15,.36),(h-.05,.34),(h,.20),(h,0)]
+        sp.points.add(len(pr)-1); sp.use_cyclic_u=True
+        for p,(a,b) in zip(sp.points,pr): p.co=(a,b,0,1)
+        cu.extrude=.205; cu.bevel_depth=.018; cu.bevel_resolution=4; o=bpy.data.objects.new('capb',cu); C.sc.collection.objects.link(o); o.rotation_euler=(math.radians(90),0,math.radians(90)); cu.materials.append(blk); e=bpy.data.objects.new('k',None); C.sc.collection.objects.link(e); o.parent=e; e.location=(*U(750,480),.0)
+        for sy in (-1,1):
+            for k in range(4): b=box(0,sy*(.185+.045*k),.374-.004*k,.40,.016,.022,edge if False else black,.004,par=e)
+        wh=mat('ink',(1,.55,.16),.35,rvar=0,emit=(1,.44,.10),es=1.6); box(0,0,.331,.415,.028,.012,wh,.003,par=e); lights(); camera(.05,-.05,1.30,1.30,200)
+        for k in range(4): e.rotation_euler[2]=math.radians((-.7,.5,.2,-.4)[k]); go(f'{out}/cap{k}.png',spp)
