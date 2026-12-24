@@ -34,6 +34,9 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 - ENSEMBLE: trumpets come in from key 60 on, softer and rounder (`tools/ens.py`, table in `ens_parts.py` = `play()` in the processor). MIXER view (`City::mixer`, `Fader`): four faders with meters, only while the ENSEMBLE plays, saved with the sound. Pictures: `front.py mixer|cap`.
 - TAPE (`dsp/tape.h`, `tools/tape_test.cpp`): .4 in INIT, ENSEMBLE, NIGHT TRUMPET, 0 in DEEP CHOIR (stays as approved). STAGE is gone, HALL brings it along.
 
+## 1.1
+- POLY soloists: `seat()` in the processor. A line stays in the middle, only notes struck within 35 ms open up, nothing below key 48. Test 'a line leans' in `hb_test`.
+
 ## Open
 - Version 1.0 released on 24 Dec 2026 (approved: "can go out"). Homepage card and manual: `heiligs-blechle` in the website repo.
 - DEEP CHOIR with TAPE by default? The owner has not said yet.

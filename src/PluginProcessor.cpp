@@ -63,6 +63,13 @@ void BlechleProcessor::silence() { band.allOff(); choir.allOff(); nheld = 0; sol
 /* one line that is bound: the last key wins, letting it go returns to the one still held */
 void BlechleProcessor::press(int n, float v, int ch) { lift(-1 - n); if (nheld == 32) { for (int i = 1; i < 32; i++) held[i - 1] = held[i]; nheld--; } held[nheld++] = { n, v, ch }; }
 void BlechleProcessor::lift(int code) { const int n = code < 0 ? -1 - code : code; int k = 0; for (int i = 0; i < nheld; i++) if (held[i].note != n) held[k++] = held[i]; nheld = k; }
+/* where a soloist of POLY stands: a line stays in the middle, however its notes overlap. Only what is struck together (a chord) opens a little, low notes never */
+float BlechleProcessor::seat(int n)
+{
+    static constexpr float AT[] = { 0, .22f, -.22f, .34f, -.34f, .12f, -.12f };
+    inChord = samples - lastHit < (juce::int64)(.035 * getSampleRate()) ? inChord + 1 : 0; lastHit = samples;
+    return AT[inChord % 7] * juce::jlimit(0.f, 1.f, (float)(n - 48) / 12.f);
+}
 void BlechleProcessor::play(int n, float v, int ch)
 {
     auto &b = notes->bank; auto normal = [this] { float z = 0; for (int i = 0; i < 4; i++) z += dice.bi(); return z * .87f; };
@@ -76,7 +83,7 @@ void BlechleProcessor::play(int n, float v, int ch)
         auto one = [&](int in, float vel, float pan, float soft = 0) { band.add(b, in, n, vel * v, ch, pan, normal() * 5, std::abs(normal()) * .009f, true, soft); };
         if (n < 41) { one(TUB, 1, -.1f); if (n > 33) one(TBN, .72f, .35f); } else if (n < 53) { one(TBN, 1, .40f); one(n < 47 ? TUB : HRN, .72f, n < 47 ? -.1f : -.5f); } else if (n < 60) { one(HRN, 1, -.5f); one(TBN, .72f, .45f); }
         else { const float h = juce::jmin(1.f, (float)(n - 59) / 10.f); one(HRN, 1 - .22f * h, -.5f); one(TPT, .48f + .14f * h - .02f * (float)juce::jmax(0, n - 74) - (n > 75 ? .05f : 0.f), .22f, .14f); if (n < 65) one(TBN, .60f, .45f); } }      /* the trumpets come in little by little and stay round (tools/ens.py) */
-    else if (polyNow) { band.off(n); band.add(b, instNow, n, v, ch, (float)((n * 5) % 7) / 6 * .8f - .4f, normal() * 1.5f, std::abs(normal()) * .005f); }
+    else if (polyNow) { band.off(n); band.add(b, instNow, n, v, ch, seat(n), normal() * 1.5f, std::abs(normal()) * .005f); }
     else { press(n, v, ch); soloNote = n; band.solo(b, instNow, n, v, ch); }
 }
 void BlechleProcessor::stop(int n)
@@ -115,7 +122,7 @@ void BlechleProcessor::render(float *l, float *r, int n)
 void BlechleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
 {
     juce::ScopedNoDenormals nd; const int n = buf.getNumSamples(); if (L.empty()) return; if (isNonRealtime() && !loaded()) notes->wait(30000);
-    auto out = [&](int from, int to) { while (from < to) { const int c = juce::jmin(to - from, (int)L.size()); render(L.data(), R.data(), c);
+    auto out = [&](int from, int to) { while (from < to) { const int c = juce::jmin(to - from, (int)L.size()); render(L.data(), R.data(), c); samples += c;
         if (buf.getNumChannels() >= 2) { buf.copyFrom(0, from, L.data(), c); buf.copyFrom(1, from, R.data(), c); } else if (buf.getNumChannels() == 1) for (int i = 0; i < c; i++) buf.setSample(0, from + i, .5f * (L[(size_t)i] + R[(size_t)i]));
         from += c; } };
     choose(); int pos = 0;
