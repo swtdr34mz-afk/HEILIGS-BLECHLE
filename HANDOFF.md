@@ -53,3 +53,5 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 - Clicks were numerics: flow and pressure one sample apart chatter; a delay that moves faster than the wave folds it over.
 - High loud notes fall to the next partial unless the player supports the aimed one (`aim`, `hold`).
 
+
+- MTS-ESP (24.12.2026): `swtd::Tuning tuning` in the processor, the engines read `tuned[key]` in semitones all the time. Check: target `TuningTest` (`-DSWTD_STANDARD=ON`, needs /usr/local/lib/libMTS.so, see build.yml). Not checked by hand: M1CR0 and this plugin together in a DAW.

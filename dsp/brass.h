@@ -78,6 +78,7 @@ struct Lip {
 struct Brass {
     std::vector<Blower> blow_;   /* one player per voice, for everything but the DEEP CHOIR */
     static constexpr int N = 64; Lip v[N]; Knobs s; Hall hall[3]; Reverb rev; Guard guard; float sr = 48000, expr = 1; uint32_t clock = 0; int recent[8]{}, rec = 0; Stage stage; Sag sag; Rng dice, whim; float knot[K]{}; int knotI[K]{}; float press[17]{}, bend[17]{}, push = 0, bendAll = 0; bool mpe = true; int place[N][2]{}; int still = 0; bool clean = false;
+    const float *tuned = nullptr; float tn(int key) const { return tuned ? tuned[key & 127] : 0.f; }   /* the scale of the session (MTS-ESP): semitones for each key */
     void prepare(float x) { sr = x; blow_.resize(N); for (int i = 0; i < N; ++i) blow_[(size_t)i].init(x, (uint32_t)(i * 37 + 11)); for (int i = 0; i < N; ++i) v[i].r.s = 0x2c7du * (uint32_t)(i * 37 + 11), v[i].pipe.init((int)(x / 18)); for (auto &h : hall) h.init(x); stage.prepare(x); sag.prepare(x); dice.s = 0x51b7c3u; whim.s = 0x77a1f3u; for (int k = 0; k < K; ++k) { const float q = std::min(4.9999f, std::log2(1.f + k)); knotI[k] = (int)q; knot[k] = q - (int)q; } rev.init(x); guard.prepare(x, .7f); }
     static int family(int in) { return in <= FLUGEL ? 0 : in == HORN ? 1 : in <= BASSBONE ? 2 : 3; }
     /* one of the beginnings nearest to this key and strength, not one of the last eight */
@@ -195,7 +196,7 @@ float roll() { return whim.bi() * .5f + .5f; }
             x += p.pk[k] + level + le * (1 + std::min(1.2f, .05f * k)) + metal * (L - 1.5f) * (metal > 0 ? .55f + .5f * loud : 1.f) - sheen * L + (vibHigh != 0 ? vibHigh * std::min(1.f, .28f * k) : 0.f) + life * calm * wide * (2.0f * p.w1[k] + (p.solo ? clampf(330.f / hz, .22f, 1.f) : 1.f) * 1.6f * p.w2[k]) + dev[knotI[k]] + (dev[knotI[k] + 1] - dev[knotI[k]]) * knot[k] - (h < 330 ? p.cut * 9 * std::min(1.f, (330 - h) / 180) : 0) + fizz * wide * 2.3f * r.bi() + (std::sin(TAU * (p.vph + p.lag[k])) - vb) * .6f * sv * (k ? 1 : 0) + (held ? 0 : -L * (p.solo ? 1.8f : 3.f) * (1 - e));
             p.to[k] = dbg(x) * clampf((nyq - h) / 2500, 0, 1); }
         const float cents = p.det + dev[6] + life * (1.1f * p.jit + 1.2f * p.fizz * FIZZ[p.in] * rough) + (p.in == TROMBONE || p.in == BASSBONE ? 15.f : 11.f) * sv * vb + p.flat + p.scoop + (p.solo ? p.who.tune : 0.f) + (held ? 0 : -14 * (1 - e));
-        const float inc = hz * std::exp2(cents / 1200 + bent(p.ch) / 12) / sr;
+        const float inc = hz * std::exp2(cents / 1200 + (bent(p.ch) + tn(p.key)) / 12) / sr;
         /* 96 overtones, eight at a time; the phase is exact at every block, so nothing drifts */
         float out[CB]{}; const float w0 = TAU * (float)p.ph, dw = TAU * inc;
         for (int k = 0; k < K; k += 8) {
