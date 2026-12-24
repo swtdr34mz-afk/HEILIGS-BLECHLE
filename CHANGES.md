@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.1
 - Trumpet, trombone, French horn and tuba in POLY: a melody now stays in the middle. Before, every key had its own place, so a line jumped from left to right
 - Chords still open up a little to both sides, low notes stay centred. ENSEMBLE and DEEP CHOIR are unchanged
 
