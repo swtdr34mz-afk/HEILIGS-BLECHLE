@@ -1,0 +1,11 @@
+/* The tape machine. g++ -std=c++17 -O3 -ffast-math -fno-finite-math-only tape_test.cpp -o t && ./t */
+#include "../dsp/tape.h"
+#include <cstdio>
+#include <memory>
+#include <chrono>
+using namespace hb; static double lev(const std::vector<float> &x, double f, double sr) { double a = 0, b = 0; const size_t n = x.size(); for (size_t i = 0; i < n; ++i) { const double h = .5 - .5 * std::cos(6.283185307 * i / n), p = 6.283185307 * f * i / sr; a += h * x[i] * std::cos(p); b += h * x[i] * std::sin(p); } return 20 * std::log10(4 * std::sqrt(a * a + b * b) / n + 1e-12); }
+int main() { int bad = 0; for (float amt : {0.f, .4f, 1.f}) { printf("TAPE %.1f\n", amt); for (float A : {.05f, .4f}) { printf("  at %.2f: ", A); for (double f : {40., 90., 200., 600., 1500., 3000., 5000., 8000., 12000.}) { auto t = std::make_unique<Tape>(); t->prepare(48000); t->set(amt); std::vector<float> y; for (int i = 0; i < 192000; ++i) { float l = A * (float)std::sin(6.283185307 * f * i / 48000), r = l; t->run(l, r); if (i >= 172800) y.push_back(l); if (!std::isfinite(l) || std::fabs(l) > 1.5f) bad = 1; }
+        const double fnd = lev(y, f, 48000) - 20 * std::log10(A); printf("%.0f:%+.1f(%.0f) ", f, fnd, lev(y, 3 * f < 20000 ? 3 * f : 2 * f, 48000) - 20 * std::log10(A)); } puts(""); } }
+    auto t = std::make_unique<Tape>(); t->prepare(48000); bool same = true; float in[400]; for (int i = 0; i < 400; ++i) { in[i] = std::sin(i * .37f); float l = in[i], r = l; t->run(l, r); if (i >= Tape::LAG) same &= l == in[i - Tape::LAG]; } printf("%s at zero the sound passes untouched\n", same ? "ok  " : "BAD "); bad |= !same;
+    t->prepare(48000); t->set(.4f); t->amt = .4f; t->tune(); float still = 0; for (int i = 0; i < 9600; ++i) { float l = 0, r = 0; t->run(l, r); still = std::max(still, std::fabs(l)); } printf("%s silence stays silent (%.7f)\n", still < 1e-6f ? "ok  " : "BAD ", still); bad |= still >= 1e-6f;
+    auto t0 = std::chrono::steady_clock::now(); float s = 0; for (int i = 0; i < 480000; ++i) { float l = .3f * std::sin(i * .03f), r = l; t->run(l, r); s += l; } printf("%.2f %% of a core%s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() * 10, s > 1e9 ? "!" : ""); return bad; }

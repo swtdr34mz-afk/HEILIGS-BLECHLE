@@ -1,0 +1,52 @@
+# HEILIGS BLECHLE - handoff
+
+Brass plugin. Soloists: recorded notes moved by a player. DEEP CHOIR: computed. Work on a branch, PR into main.
+
+## Approved, do not change
+- DEEP CHOIR (`dsp/brass.h`, `Knobs::choir`): the signature. In the plugin within about 2 dB of the approved example (`hb_test shots choir.raw` against `demos.d2`).
+- Trumpet: mix (body from the blown engine, shine from the recording), baked into the notes by `tools/bake.py`. Trombone, horn, tuba: recorded notes only.
+- Night look (1989 film mood, no emblem, figure or vehicle), flat amber lettering.
+
+## Code
+- `res/notes/*.ogg` + `dsp/notes.inc`: written by `tools/bake.py` (460 notes, 16.6 MB). It needs the cut recordings in /tmp (`sol_cut.py`, `iowa_cut.py`; the raw files are not in the repo, the packed notes are enough for all work on the player).
+- `dsp/flow.h`: the live player (one breath, new recording enters in step with the sounding wave, held notes go over into another place of the recording, 11 band colour by key and strength). Model: `tools/flow.py`. Check: `tools/live.py`, `tools/flow_test.cpp`.
+- `src/Notes.h` unpacks once in the background. `src/PluginProcessor.cpp`: solo line, POLY, ENSEMBLE split (41 / 53 / 65), choir parts, room, guard.
+- `src/PluginEditor.cpp`: `City` = bells with light; layout shared with `tools/design/front.py`. Pictures: `night.py`, `front.py` (panel, knob), then `assets.py`.
+- `dsp/lips.h`, `player.h`, `kinds.inc` are only used by `bake.py` for the trumpet's body.
+- Test: `cmake -B build -G Ninja -DHB_TOOLS=ON -DHB_FORMATS=VST3`, target `hb_test`, run with xvfb.
+
+## Sources
+- Trumpet: University of Iowa MIS (free). Trombone, horn, tuba: TinySOL, CC BY 4.0: the credit in README, manual and on the homepage card must stay.
+- The owner's own reference recordings are for measuring only: never in the repo, the plugin, public, or in an example.
+
+## Examples for the owner
+One file at a time, say exactly what it is, single notes and bound notes, never an original recording, never the computed soloists again.
+
+## Test version 2 (the owner's notes on version 1)
+- Low notes came into tune late: a trumpet below key 52 now borrows trombone notes (`source`), and `dsp/onset.inc` (`tools/onset.py`) takes every recording's own way into tune out. Check: `tools/settle.py`.
+- Less shrill (1 to 3 kHz down), more edge (real overtones up, `edge()` exciter per player, METAL feeds it), drier (HALL .08, STAGE .18). Never lift the hiss: compare tone and noise above 3 kHz.
+- SAG (OFF, LIGHT, MEDIUM, HEAVY; default MEDIUM, remembered on the computer, not part of a sound): every note has its own delay, rise, curve, scoop, tongue and recording. Check: `tools/sag_test.py`. CL: only the lowest note keeps its full low end. With SAG OFF and CL on the DEEP CHOIR is exactly the approved one.
+- Balance: low players hold back when somebody plays above (`DUCK`), test 'right hand' in `hb_test`. DEEP CHOIR is left as approved.
+- DEEP CHOIR and ENSEMBLE: by the bells and the display, no buttons.
+
+## Test version 3 (the owner's notes on version 2: "sound much better now")
+- Every sound: SLIDE 0, POLY, MPE off. SAG default MEDIUM (confirmed as the best).
+- ENSEMBLE: trumpets come in from key 60 on, softer and rounder (`tools/ens.py`, table in `ens_parts.py` = `play()` in the processor). MIXER view (`City::mixer`, `Fader`): four faders with meters, only while the ENSEMBLE plays, saved with the sound. Pictures: `front.py mixer|cap`.
+- TAPE (`dsp/tape.h`, `tools/tape_test.cpp`): .4 in INIT, ENSEMBLE, NIGHT TRUMPET, 0 in DEEP CHOIR (stays as approved). STAGE is gone, HALL brings it along.
+
+## Open
+- Version 1.0 released on 24 Dec 2026 (approved: "can go out"). Homepage card and manual: `heiligs-blechle` in the website repo.
+- DEEP CHOIR with TAPE by default? The owner has not said yet.
+- No recordings yet for flugelhorn, euphonium, bass trombone, mutes.
+- Finished pictures go through `pics::finished()`, else Windows sends them to the graphics card again for every frame.
+
+## Learned
+- **Round 5 was rejected outright (worst so far) although every average got closer.** Averages do not hear a frozen tone: held notes moved by 0.03 dB where real players move by 0.4-3 dB (the noise clean-up had removed it). Now `alive()` in player.h, by instrument. Always check the life of held notes, not only colour, and compare with the same room around both.
+- Open question to the owner: A real / B round 3 / C now. If C is not clearly better than B: say so and offer real CC0 samples for the soloists instead of another round of tuning.
+- What real players do: the fundamental is strong (the sample library lost it); notes begin DARK and open within 80 ms; trumpet notes grow by 3-5 dB; the trombone's arm leaves early and drags the old note along, a soft tongue (50 ms, 15 dB), lands beside the note and swings in; horn and tuba play arches; the tuba has nothing above 1 kHz; no vibrato on the trombone; breath is heard between phrases; a brass orchestra is uncorrelated left to right above 80 Hz.
+- The recordings are all of middle strength: soft and loud colours come from a tilt tied to the breath (`tiltG`), check that loud stays brighter.
+- Church look rejected, night city (1989 film mood, no emblem or figure) accepted. Choir accepted: "exactly the style".
+- Painted overtones, however well measured, were always heard as "generated". Physics gives the behaviour, the measurement gives the colour.
+- Clicks were numerics: flow and pressure one sample apart chatter; a delay that moves faster than the wave folds it over.
+- High loud notes fall to the next partial unless the player supports the aimed one (`aim`, `hold`).
+
