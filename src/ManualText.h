@@ -41,6 +41,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "VOLUME", "What goes out." },
     { 'H', "Extras", "" },
     { 'R', "Blow harder", "Key pressure swells the tone and turns it to metal. A breath controller (CC 2) or expression (CC 11) works too." },
+    { 'R', "MTS-ESP", "Plays in the scale of M1CR0 or any other MTS-ESP master in your project. Nothing to switch on, held notes follow." },
     { 'R', "MIDI Learn", "Right-click any control, pick MIDI Learn, move a knob on your controller." },
     { 'R', "Section zoom", "Click a section's name: it fills the window. Esc goes back." },
     { 'R', "Shift + drag", "Fine moves." },

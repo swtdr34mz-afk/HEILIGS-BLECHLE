@@ -7,6 +7,7 @@
 #include "tape.h"
 #include "Notes.h"
 #include "SwtdMidiLearn.h"
+#include "SwtdTuning.h"
 
 namespace hbp {
 enum Param { INST, MODE, SLIDE, TONGUE, METAL, BODY, LIFE, VIB, RATE, HALL, SIZE, TAPE, VOL, MPE, SAG, CLEAN, MIXTUB, MIXTBN, MIXHRN, MIXTPT, NPARAM };
@@ -75,6 +76,7 @@ public:
     std::atomic<int> program { 0 }, soundInst { hb::flow::TPT };      /* the loaded sound, and the instrument it was made with */
     juce::AudioProcessorValueTreeState apvts;
 private:
+    swtd::Tuning tuning;                                                /* M1CR0 or another MTS-ESP master sets the scale */
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     void handle(const juce::MidiMessage &);
     void press(int note, float vel, int ch); void lift(int note);
