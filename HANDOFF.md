@@ -5,6 +5,7 @@ Brass plugin. Soloists: recorded notes moved by a player. DEEP CHOIR: computed. 
 ## Approved, do not change
 - DEEP CHOIR (`dsp/brass.h`, `Knobs::choir`): the signature. In the plugin within about 2 dB of the approved example (`hb_test shots choir.raw` against `demos.d2`).
 - Trumpet: mix (body from the blown engine, shine from the recording), baked into the notes by `tools/bake.py`. Trombone, horn, tuba: recorded notes only.
+- DEEP CHOIR starts with TAPE at 0 (decided 24 Dec 2026), the knob is there for who wants it.
 - Night look (1989 film mood, no emblem, figure or vehicle), flat amber lettering.
 
 ## Code
@@ -38,8 +39,7 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 - POLY soloists: `seat()` in the processor. A line stays in the middle, only notes struck within 35 ms open up, nothing below key 48. Test 'a line leans' in `hb_test`.
 
 ## Open
-- Version 1.0 released on 24 Dec 2026 (approved: "can go out"). Homepage card and manual: `heiligs-blechle` in the website repo.
-- DEEP CHOIR with TAPE by default? The owner has not said yet.
+- Versions 1.0 and 1.1 released on 24 Dec 2026. Homepage card and manual: `heiligs-blechle` in the website repo.
 - No recordings yet for flugelhorn, euphonium, bass trombone, mutes.
 - Finished pictures go through `pics::finished()`, else Windows sends them to the graphics card again for every frame.
 
