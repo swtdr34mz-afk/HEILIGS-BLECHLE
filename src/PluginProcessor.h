@@ -79,6 +79,7 @@ private:
     void handle(const juce::MidiMessage &);
     void press(int note, float vel, int ch); void lift(int note);
     void play(int note, float vel, int ch); void stop(int note);
+    float seat(int note); juce::int64 samples = 0, lastHit = -(1 << 30); int inChord = 0;
     void silence(); void choose(); void controls(); void render(float *, float *, int);
     hb::flow::Band band; hb::Brass choir; hb::flow::Room room; hb::Guard guard; hb::Rng dice;
     struct Down { int note = 0; float vel = 0; int ch = 1; };
