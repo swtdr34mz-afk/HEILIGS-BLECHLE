@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.4
 - A warmer, more natural tone: every note has its ground back, the low end is much fuller, the nasal middle is softer and the cold air on top is gone
 - Chords keep their body: CL takes away less of the lower middle
 - No more borders on the keyboard: neighbouring keys are equally warm, in the ENSEMBLE and the DEEP CHOIR the players hand over to each other over several keys
