@@ -27,7 +27,7 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 - Low notes came into tune late: a trumpet below key 52 now borrows trombone notes (`source`), and `dsp/onset.inc` (`tools/onset.py`) takes every recording's own way into tune out. Check: `tools/settle.py`.
 - Less shrill (1 to 3 kHz down), more edge (real overtones up, `edge()` exciter per player, METAL feeds it), drier (HALL .08, STAGE .18). Never lift the hiss: compare tone and noise above 3 kHz.
 - SAG (OFF, LIGHT, MEDIUM, HEAVY; default MEDIUM, remembered on the computer, not part of a sound): every note has its own delay, rise, curve, scoop, tongue and recording. Check: `tools/sag_test.py`. CL: only the lowest note keeps its full low end. With SAG OFF and CL on the DEEP CHOIR is exactly the approved one.
-- Balance: low players hold back when somebody plays above (`DUCK`), test 'right hand' in `hb_test`. DEEP CHOIR is left as approved.
+- Balance: low players hold back when somebody plays above (`DUCK`), test 'right hand' in `hb_test`.
 - DEEP CHOIR and ENSEMBLE: by the bells and the display, no buttons.
 
 ## Test version 3 (the owner's notes on version 2: "sound much better now")
@@ -39,7 +39,7 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 - POLY soloists: `seat()` in the processor. A line stays in the middle, only notes struck within 35 ms open up, nothing below key 48. Test 'a line leans' in `hb_test`.
 
 ## Balance (the owner: "the low instruments are much louder than the ones on top, most of all with velocity")
-- State: PR from `balance`, labels `test` + `hold`, waits for the owner's ear. Then take the labels off, add `mac`.
+- State: approved by the owner by ear on 31.12.2026 (test version 3), released with 1.4. The DEEP CHOIR in 1.4 is the approved one now.
 - `dsp/balance.inc`: dB per sound, key (24 to 91) and strength, a plain gain on the note, no compressor. Written by `tools/balance.py write` from what target `balance` plays (repeat until it stands still). After any change to colour, EQ, exciter, notes or gains: measure again.
 - The ear: ISO 226 at 70 phon, excitation spread 27 / 12 dB per Bark, ^.27, added. (Fixed boxes per Bark were wrong: keys jumped by 3 dB when an overtone crossed an edge.) Plain level or LUFS do not show it: a low note has more overtones and is louder than its level.
 - Goal: even with a gentle slope: .6 dB less below C3, about 3 dB less at the top (high notes must never hurt). All sounds share one level per strength, the DEEP CHOIR has its own narrower range. Its colour is untouched, its key balance is new.
