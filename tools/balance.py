@@ -42,10 +42,10 @@ def report(D,P):
         for v in range(5):
             q=m[i,4:65,v];t=[q[j:j+4].mean() for j in range(0,60,4)]
             print(f'   {V[v]}: middle {np.median(q[20:36]):6.1f}  spread {max(t)-min(t):5.1f}  60-84 against 36-52 {m[i,36:61,v].mean()-m[i,12:29,v].mean():6.1f}  neighbours {abs(np.diff(q)).mean():4.1f}  peak {20*np.log10(P[i,4:65,v].max()):6.1f}')
-GOAL=(-16,-11,-7,-3,0);GOAL_CHOIR=(-10.6,-7.7,-6,-4.3,-2.7)      # the DEEP CHOIR keeps its own, narrower range
+GOAL=(-16,-11,-7,-3,0);GOAL_CHOIR=(-9.4,-6.5,-4.8,-3.1,-1.5)      # the DEEP CHOIR keeps its own, narrower range
 def table(D,old=None):
-    """what every key needs: flat for the ear from C2 to C5, a little less at both ends (the last bass notes are more pressure than tone, the highest must not hurt)"""
-    m=np.nanmedian(D,3);k=np.arange(24,92);end=-.35*np.maximum(0,36-k)-.14*np.maximum(0,k-72)
+    """what every key needs: even for the ear, with a gentle slope as in a real room: a little more below C3, a little less on top (the last bass notes are more pressure than tone, the highest must not hurt)"""
+    m=np.nanmedian(D,3);k=np.arange(24,92);end=1.2*np.clip((54-k)/8,0,1)-.35*np.maximum(0,33-k)-.07*np.maximum(0,k-60)-.07*np.maximum(0,k-72)
     T=np.zeros((6,68,5)) if old is None else old.copy()
     for i in range(6):
         for v in range(5):

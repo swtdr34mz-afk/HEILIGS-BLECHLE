@@ -21,10 +21,12 @@ struct Kind { const Note *n; const Onset *o; int count; const Shade *s; int lo, 
 #define HB_K(X) N_##X, O_##X, (int)(sizeof(N_##X) / sizeof(Note)), S_##X, LO_##X, HI_##X
 static const Kind KIND[NINST] = {{HB_K(TPT), .034f, 1.f, .20f, false}, {HB_K(TBN), .036f, .45f, .17f, true}, {HB_K(HRN), .042f, .35f, .15f, false}, {HB_K(TUB), .050f, .3f, .13f, false}};
 #undef HB_K
-constexpr float RATE = 48000; constexpr int NB = 11; constexpr float DUCK = 1.5f; constexpr float AMOUNT = 2.2f;
+constexpr float RATE = 48000; constexpr int NB = 11; constexpr float DUCK = 1.2f; constexpr float AMOUNT = 2.2f;
 /* the voicing of the soloists: less of the shrill upper middle (1 to 3 kHz); how much air and edge the exciter adds above */
-static const float VOICE[NINST][11] = {{0, 0, .5f, 1, .5f, 0, -4.5f, -4.5f, -1.5f, 5, 8}, {0, 0, 0, 0, 0, -.5f, -1.5f, -1, 1, 1, -4}, {0, 0, 0, 0, 0, 0, 0, 1.5f, 2.5f, 1, -3}, {0, 0, 0, 0, 0, .5f, 1.5f, 2, 0, -4, -4}};
-static const float EDGE[NINST] = {1.f, 1.f, .8f, .6f}, FROM[NINST] = {1000, 800, 520, 330}, ABOVE[NINST] = {3500, 2900, 2200, 1500};
+static const float VOICE[NINST][11] = {{0, 0, 1, 2, 1.5f, -1, -4.5f, -4.5f, -2, 2, 3}, {0, 0, 1, 2, 1.5f, -1.5f, -2, -1.5f, 0, 0, -5}, {0, 0, 1, 1.5f, .5f, -1, -1, 0, 1, 0, -4}, {0, 1, 1.5f, 1, 0, 0, 0, 0, -1.5f, -5, -5}};
+/* the ground of the tone: microphones close to the bell miss it, a listener in the room does not. How far the fundamental and the octave may lie under the loudest band (dB), the rest is lifted out of the recording itself */
+static const float GROUND[NINST] = {8, 6, 4, 3}, OCTAVE[NINST] = {4, 3, 3, 3};
+static const float EDGE[NINST] = {.7f, .7f, .55f, .4f}, FROM[NINST] = {1000, 800, 520, 330}, ABOVE[NINST] = {3500, 2900, 2200, 1500};
 static const float OCT[NB] = {60, 110, 180, 300, 480, 750, 1200, 1900, 3000, 5000, 8000};
 /* the recordings, decoded once for all windows of the plugin; a pointer appears when its instrument is ready */
 struct Bank { std::vector<int16_t> pcm[NINST]; std::atomic<const int16_t *> ready[NINST]; Bank() { for (auto &r : ready) r = nullptr; } };
@@ -74,6 +76,11 @@ struct Player {
     static int source(int in2, float k) { return in2 == TPT && k < 51.5f ? (k < 33.5f ? TUB : TBN) : in2 == HRN && k < 30.f ? TUB : in2 == TBN && k < 33.f ? TUB : in2; }
     static void begin(Head &q, int src, const Note *n) { q.o = KIND[src].o + (n - KIND[src].n); }
     static float table(const signed char *t, double pos, float end) { const float p = clampf((float)(pos / 600), 0, end); const int i = (int)p; return t[i] + (float)(t[i + 1] - t[i]) * (p - (float)i); }
+    /* two bells that travel with the note, on its fundamental and its octave */
+    struct Ground { float g = 0, b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+        void set(float hz, float want, float sr, bool force) { g = force ? want : g + (want - g) * .03f; const float A = std::exp(g * .057564627f), w = TAU * std::min(hz, .4f * sr) / sr, al = std::sin(w) / 2.8f, c = -2 * std::cos(w), n = 1 / (1 + al / A); b0 = (1 + al * A) * n; b1 = a1 = c * n; b2 = (1 - al * A) * n; a2 = (1 - al / A) * n; }
+        float run(float x) { const float y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y; } } ground[2];
+    static float lie(const float *want, float hz) { float p = 0; if (hz <= OCT[0]) p = 0; else if (hz >= OCT[NB - 1]) p = NB - 1.001f; else { int i = 0; while (hz > OCT[i + 1]) ++i; p = (float)i + std::log(hz / OCT[i]) / std::log(OCT[i + 1] / OCT[i]); } const int i = (int)p; float top = -99; for (int j = 0; j < NB; ++j) top = std::max(top, want[j]); return top - want[i] - (want[i + 1] - want[i]) * (p - (float)i); }
     /* the exciter: overtones made from the singing band of this one player, as strong as that band is; a chord does not blur */
     float h1 = 0, h2 = 0, l1 = 0, l2 = 0, ev = 0, o1 = 0, o2 = 0, dc = 0;
     float edge(float x, float a, float ch, float cl, float co) { h1 += ch * (x - h1); float y = x - h1; h2 += ch * (y - h2); y -= h2; l1 += cl * (y - l1); l2 += cl * (l1 - l2); y = l2; const float e = std::fabs(y); ev += (e > ev ? .02f : .0012f) * (e - ev); const float u = clampf(y / (ev * 1.8f + 1e-5f), -2.5f, 2.5f); const float w = std::max(0.f, u - .35f); float z = w * w * ev;      /* only the crests of the wave: that is where brass turns to metal */ dc += .004f * (z - dc); z -= dc; o1 += co * (z - o1); z -= o1; o2 += co * (z - o2); return x + a * (z - o2); }
@@ -94,7 +101,7 @@ struct Player {
         for (int c = 0; c < 48; ++c) test(per * c / 48);
         if (gain) *gain = clampf(std::sqrt(re / be), .7f, 1.45f); return skip; }
     void strike(const Bank &b, int in2, int k, float v, int c, float sr, float heavy = 0, float turn = .5f) {
-        const int src = source(in2, tone(k)); const int16_t *x = b.ready[src].load(std::memory_order_acquire); if (!x) return; for (auto &q : h) q = Head(); h1 = h2 = l1 = l2 = ev = o1 = o2 = dc = 0;
+        const int src = source(in2, tone(k)); const int16_t *x = b.ready[src].load(std::memory_order_acquire); if (!x) return; for (auto &q : h) q = Head(); h1 = h2 = l1 = l2 = ev = o1 = o2 = dc = 0; for (auto &q : ground) q = Ground();
         in = in2; key = k; vel = v; ch = c; on = gate = true; from = to = K = tone(k); tt = 9; swing = 0; dipAt = -1; rel = 1; t = tNote = 0; vph = 0; vr = .94f + .12f * roll(); dr = r.bi() * .6f; drT = 0; lv = 0; env = 0; pend = false; tick = 0; 
         sag = heavy; const float weak = 1.25f - .5f * v; rise = (.006f + .010f * roll()) + heavy * (.045f + .125f * roll()) * weak; curve = .7f + .8f * roll(); under = (2 + 3 * roll() + heavy * (3 + 13 * roll())) * (roll() < .15f ? -.5f : 1.f); tip = .75f + .5f * roll(); shine = r.bi() * .035f;
         wait = (late + heavy * (.003f + .050f * turn) * weak) * sr; soft = 1; level = -99; amp = 0;
@@ -116,7 +123,8 @@ struct Player {
                 dynNow += (clampf(dyn, 0, 1.08f) - dynNow) * (t < .004f ? 1.f : 1 - std::exp(-dt / .045f));
                 const float pitch = K + bend + det * .01f - .01f * under * std::exp(-t / (.30f * rise + .012f)) + .05f * s.life * dr + .26f * vb, full = smo(t / (1.7f * rise)), d = clampf((dynNow + shine) * (1 - .42f * sag * (1 - full)) + .05f * vb + .025f * s.life * lv, .02f, 1.08f);
                 trim += (room - trim) * (t < .004f ? 1.f : 1 - std::exp(-dt / .12f)); level = trim + even(part ? 5 : in, K, dynNow_()) - 13 * (1 - d) + .9f * vb + .8f * (s.life - .2f) * lv + 6 * std::min(0.f, d - .25f) / .25f; float want[NB]; shade(in, K, clampf(d + .7f * (s.metal - .5f) + .03f * trim - soft_, 0, 1), want); const float shrill = in == TPT ? -3.f * smo((K - 60) / 12) : 0.f;
-                for (auto &e : h) if (e.on) { float g[NB]; for (int j = 0; j < NB; ++j) { const float hz = OCT[j]; const float mud = s.clean && upper && K < 62 && hz < 420 ? -7.f * smo((62 - K) / 12) : 0.f; g[j] = mud + clampf((want[j] - e.n->b[j]) * .85f, -24, 4) + 12 * (s.metal - .5f) * clampf(std::log2(hz / 1000) / 2, -.35f, 1.f) + VOICE[in][j] + (j == 7 ? .6f * shrill : j == 8 ? shrill : j == 9 ? .7f * shrill : 0.f) + (in == TPT && K < 51.5f && j > 7 ? (j == 8 ? -3.f : j == 9 ? -10.f : -16.f) : 0.f) + 12 * (s.body - .5f) * (1 - smo((hz - 250) / 700)); } e.eq.set(sv, g, e.pos == 0 || e.swell == 1); /* every note is in tune after the same short time, low or high: a small rest of the scoop stays, the recording's own way there is taken out */
+                { const float f0 = 440 * std::exp2((pitch - 69) / 12), more = 8 * (s.body - .5f); const bool first = t <= dt * 1.5f; ground[0].set(f0, clampf(lie(want, f0) - GROUND[in], 0, 11) + more, sr, first); ground[1].set(2 * f0, clampf(lie(want, 2 * f0) - OCTAVE[in], 0, 6) + .5f * more, sr, first); }
+                for (auto &e : h) if (e.on) { float g[NB]; for (int j = 0; j < NB; ++j) { const float hz = OCT[j]; const float mud = s.clean && upper && K < 62 && hz < 420 ? -3.f * smo((62 - K) / 12) : 0.f; g[j] = mud + clampf((want[j] - e.n->b[j]) * .85f, -24, 4) + 12 * (s.metal - .5f) * clampf(std::log2(hz / 1000) / 2, -.35f, 1.f) + VOICE[in][j] + (j == 7 ? .6f * shrill : j == 8 ? shrill : j == 9 ? .7f * shrill : 0.f) + (in == TPT && K < 51.5f && j > 7 ? (j == 8 ? -3.f : j == 9 ? -10.f : -16.f) : 0.f) + 12 * (s.body - .5f) * (1 - smo((hz - 250) / 700)); } e.eq.set(sv, g, e.pos == 0 || e.swell == 1); /* every note is in tune after the same short time, low or high: a small rest of the scoop stays, the recording's own way there is taken out */
                     const float scoop = .30f * e.left * std::max(0.f, 1 - t / .085f), cents = table(e.o->c, e.pos, 126.99f) * (1 - scoop); e.swell = std::exp2((pitch - e.n->k - .01f * cents) / 12) * RATE / sr;
                     e.lift = e.left > 0 && e.pos < 600 * 40 ? dB(clampf(-24 * std::max(0.f, 1 - t / .060f) - table(e.o->l, e.pos, 62.99f) - 1.5f, 0, 8)) : 1.f; if (tNote > .3f) e.gain += (1 - e.gain) * dt * .8f; }
                 Head &c = h[cur]; if (c.on && gate && c.pos > .86 * std::min((double)c.n->len - 960, (double)c.n->end * RATE)) {   /* the note lasts longer than the recording */
@@ -124,6 +132,7 @@ struct Player {
                 const float dp = dipAt >= 0 ? (tt - dipAt) / dipW : 9; amp = dB(level) * (std::fabs(dp) < 4 ? 1 - dip * std::exp(-dp * dp) : 1.f) * (1 + .10f * std::sin(PI * clampf(tNote / 1.6f, 0, 1)));
                 amp *= 1 + (.25f * (tip - 1) + 1.3f * std::max(0.f, s.tongue - .5f) * tip) * std::exp(-t / (.016f + .014f * tip)); soft = smo(t / (.0035f + .16f * std::max(0.f, .5f - s.tongue) * tip)); amp *= soft * (1 - std::min(1.f, .25f + sag) * (1 - std::pow(std::max(1e-4f, smo(t / rise)), curve))); }
             --tick; float y = 0; for (auto &e : h) if (e.on) { const float g = smo(e.in) * (1 - smo(1 - e.out)); y += 0 + e.eq.run(e.at(e.pos) * e.n->gain * e.gain * (e.lifted += .01f * (e.lift - e.lifted))) * g; e.pos += e.swell; if (e.in < 1) e.in = std::min(1.f, e.in + e.inStep); if (e.outStep > 0) { e.out -= e.outStep; if (e.out <= 0) e.on = false; } if (e.pos >= e.n->len) e.on = false; }
+            y = ground[1].run(ground[0].run(y));
             y = edge(y, EDGE[in] * 2 * AMOUNT * s.metal, xh, xl, xo);
             env += (amp - env) * .012f; if (!gate) { rel *= 1 - 1 / (.038f * sr); if (rel < 1e-4f) { on = false; for (auto &e : h) e.on = false; } }
             out[i] = y * env * rel; } }

@@ -42,9 +42,15 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 - State: PR from `balance`, labels `test` + `hold`, waits for the owner's ear. Then take the labels off, add `mac`.
 - `dsp/balance.inc`: dB per sound, key (24 to 91) and strength, a plain gain on the note, no compressor. Written by `tools/balance.py write` from what target `balance` plays (repeat until it stands still). After any change to colour, EQ, exciter, notes or gains: measure again.
 - The ear: ISO 226 at 70 phon, critical bands ^.27, added. Plain level or LUFS do not show it: a low note has more overtones and is louder than its level.
-- Goal: flat from C2 to C5, a little less at both ends (high notes must never hurt). All sounds share one level per strength, the DEEP CHOIR has its own narrower range. Its colour is untouched, its key balance is new.
+- Goal: even with a gentle slope: 1.2 dB more below C3, about 3 dB less at the top (high notes must never hurt). All sounds share one level per strength, the DEEP CHOIR has its own narrower range. Its colour is untouched, its key balance is new.
 - `pick()`: a softer recording than asked costs 9 per layer (it cannot be made bright), a louder one 3. Before, single hits fell by up to 15 dB.
-- `DUCK` is 1.5 now (was 4), the table does the work. Test: 'seven keys', 'the same hit twelve times' in `hb_test`.
+- `DUCK` is 1.2 now (was 4), the table does the work. Test: 'seven keys', 'the same hit twelve times' in `hb_test`.
+
+## Warmth (the owner on the first balance test: "very poor in bass, extremely cold, please more natural")
+- Two hands on the ENSEMBLE: everything below 250 Hz lay 11 to 28 dB under the middle. The recordings miss the fundamental (microphone at the bell), and the first table had taken 3 to 4 dB of bass from tuba and choir.
+- `Player::Ground`: two bells travel with the note, on the fundamental (up to 11 dB) and the octave (up to 6 dB), only as much as the recording lacks against `GROUND` / `OCTAVE`. Nothing is painted on. BODY moves them too.
+- `VOICE` softer at 750 Hz and above 5 kHz, `EDGE` 30 % less, the cut of CL at 420 Hz is 3 dB instead of 7.
+- Check: `balance out.raw 0 5 0` plays two-handed chords; `tools/colour.py` compares single notes with the recordings.
 
 ## Open
 - Versions 1.0 and 1.1 released on 24 Dec 2026. Homepage card and manual: `heiligs-blechle` in the website repo.
