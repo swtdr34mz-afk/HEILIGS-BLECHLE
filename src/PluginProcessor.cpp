@@ -74,15 +74,19 @@ void BlechleProcessor::play(int n, float v, int ch)
 {
     auto &b = notes->bank; auto normal = [this] { float z = 0; for (int i = 0; i < 4; i++) z += dice.bi(); return z * .87f; };
     if (instNow == CHOIR) {      /* every key is a small section, nobody exactly together: the approved setting (tools/demos.py, d2) */
-        struct Part { int in; float pan, g; }; Part p[2]; int k = 2; using namespace hb;
-        if (n < 37) { p[0] = { CONTRA, -.05f, 1.f }; p[1] = { TUBA, .12f, .8f }; } else if (n < 44) { p[0] = { TUBA, -.1f, .9f }; p[1] = { BASSBONE, .25f, .75f }; } else if (n < 52) { p[0] = { BASSBONE, .45f, .7f }; p[1] = { EUPHONIUM, -.35f, .8f }; }
-        else if (n < 60) { p[0] = { TROMBONE, .55f, .6f }; p[1] = { HORN, -.5f, .8f }; } else { p[0] = { HORN, -.65f, .75f }; p[1] = { FLUGEL, .3f, .5f }; }
+        struct Part { int in; float pan, g; }; Part p[4]; int k = 0; using namespace hb;
+        /* the seven players of the approved choir; each comes in and leaves over a few keys, so that no key is a border */
+        auto in = [&](int who, float pan, float g, int a, int b, int c, int d) { const float w = n < b ? (float)(n - a) / (float)(b - a) : n > c ? (float)(d - n) / (float)(d - c) : 1.f; if (w > .05f && k < 4) p[k++] = { who, pan, g * std::sqrt(juce::jmin(1.f, w)) }; };
+        in(CONTRA, -.05f, 1.f, -9, -8, 33, 41); in(TUBA, -.1f + .22f * juce::jlimit(0.f, 1.f, (float)(38 - n) / 6.f), .85f, -9, -8, 41, 48); in(BASSBONE, .30f, .75f, 34, 41, 48, 56); in(EUPHONIUM, -.35f, .8f, 41, 48, 50, 58); in(TROMBONE, .55f, .6f, 48, 55, 57, 65); in(HORN, -.55f, .8f, 49, 56, 200, 201); in(FLUGEL, .3f, .5f, 56, 64, 200, 201);
         const float sag = value(SAG) / 3.f, wait = sag * (.002f + .075f * band.next()) * (1.25f - .5f * v);      /* OFF: exactly the approved choir */
-        choir.noteOff(n); for (int i = 0; i < k; i++) choir.noteOn(n, juce::jlimit(.05f, 1.f, .43f + .45f * v + .03f * normal()), p[i].in, ch, normal() * 4.5f, wait * (i ? .7f + .6f * band.next() : 1.f) + std::abs(normal()) * .014f + .006f * (float)i, p[i].pan, p[i].g); }
+        choir.noteOff(n); const float even = flow::dB(flow::even(CHOIR, (float)n, v)); for (int i = 0; i < k; i++) choir.noteOn(n, juce::jlimit(.05f, 1.f, .43f + .45f * v + .03f * normal()), p[i].in, ch, normal() * 4.5f, wait * (i ? .7f + .6f * band.next() : 1.f) + std::abs(normal()) * .014f + .006f * (float)i, p[i].pan, p[i].g * even); }
     else if (instNow == ENSEMBLE) { using namespace hb::flow; band.off(n);
-        auto one = [&](int in, float vel, float pan, float soft = 0) { band.add(b, in, n, vel * v, ch, pan, normal() * 5, std::abs(normal()) * .009f, true, soft); };
-        if (n < 41) { one(TUB, 1, -.1f); if (n > 33) one(TBN, .72f, .35f); } else if (n < 53) { one(TBN, 1, .40f); one(n < 47 ? TUB : HRN, .72f, n < 47 ? -.1f : -.5f); } else if (n < 60) { one(HRN, 1, -.5f); one(TBN, .72f, .45f); }
-        else { const float h = juce::jmin(1.f, (float)(n - 59) / 10.f); one(HRN, 1 - .22f * h, -.5f); one(TPT, .48f + .14f * h - .02f * (float)juce::jmax(0, n - 74) - (n > 75 ? .05f : 0.f), .22f, .14f); if (n < 65) one(TBN, .60f, .45f); } }      /* the trumpets come in little by little and stay round (tools/ens.py) */
+        auto one = [&](int in, float vel, float pan, float soft = 0) { band.add(b, in, n, vel * v, ch, pan, normal() * 5, std::abs(normal()) * .009f, true, soft, vel); };
+        /* nobody comes in or leaves from one key to the next: each has his own range and gets softer towards its ends */
+        auto range = [n](std::initializer_list<std::pair<int, float>> l) { const std::pair<int, float> *a = nullptr; for (auto &b : l) { if (n <= b.first) return a == nullptr ? (n == b.first ? b.second : 0.f) : a->second + (b.second - a->second) * (float)(n - a->first) / (float)(b.first - a->first); a = &b; } return 0.f; };
+        const float tub = n < 38 ? 1.f : range({ { 38, 1.f }, { 44, .72f }, { 50, .40f } }), tbn = range({ { 33, .32f }, { 39, .72f }, { 45, 1.f }, { 49, 1.f }, { 56, .72f }, { 64, .55f }, { 68, .38f } }), hrn = n > 58 ? 1 - .22f * juce::jmin(1.f, (float)(n - 58) / 11.f) : range({ { 43, .40f }, { 50, .75f }, { 55, 1.f }, { 58, 1.f } });
+        const float tpt = n > 60 ? .48f + .14f * juce::jmin(1.f, (float)(n - 60) / 9.f) - .02f * (float)juce::jmax(0, n - 74) - .05f * juce::jlimit(0.f, 1.f, (float)(n - 73) / 4.f) : range({ { 56, .34f }, { 60, .48f } });
+        if (tub > 0) one(TUB, tub, -.1f); if (tbn > 0) one(TBN, tbn, .40f); if (hrn > 0) one(HRN, hrn, -.5f); if (tpt > 0) one(TPT, tpt, .22f, .14f); }      /* (the trumpets stay round: tools/ens.py) */
     else if (polyNow) { band.off(n); band.add(b, instNow, n, v, ch, seat(n), normal() * 1.5f, std::abs(normal()) * .005f); }
     else { press(n, v, ch); soloNote = n; band.solo(b, instNow, n, v, ch); }
 }

@@ -106,7 +106,7 @@ if(HB_TOOLS)
         JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XSHM=0 JUCE_USE_XRENDER=0 JUCE_USE_XCURSOR=0
         JUCE_MODAL_LOOPS_PERMITTED=1)
     juce_add_binary_data(HBToolData SOURCES ${HB_DATA})
-    foreach(t hb_test)
+    foreach(t hb_test balance)
         juce_add_console_app(${t} PRODUCT_NAME "${t}")
         target_sources(${t} PRIVATE tools/${t}.cpp ${HB_SOURCES})
         target_include_directories(${t} PRIVATE ${HB_INCLUDES})

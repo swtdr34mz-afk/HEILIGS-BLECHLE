@@ -77,7 +77,7 @@ struct Lip {
 };
 struct Brass {
     std::vector<Blower> blow_;   /* one player per voice, for everything but the DEEP CHOIR */
-    static constexpr int N = 64; Lip v[N]; Knobs s; Hall hall[3]; Reverb rev; Guard guard; float sr = 48000, expr = 1; uint32_t clock = 0; int recent[8]{}, rec = 0; Stage stage; Sag sag; Rng dice, whim; float knot[K]{}; int knotI[K]{}; float press[17]{}, bend[17]{}, push = 0, bendAll = 0; bool mpe = true; int place[N][2]{}; int still = 0; bool clean = false;
+    static constexpr int N = 64; Lip v[N]; Knobs s; Hall hall[3]; Reverb rev; Guard guard; float sr = 48000, expr = 1; uint32_t clock = 0; int recent[8]{}, rec = 0; Stage stage; Sag sag; Rng dice, whim; float knot[K]{}; int knotI[K]{}; float press[17]{}, bend[17]{}, push = 0, bendAll = 0; bool mpe = true; int place[N][2]{}; int still = 0; bool clean = false; float early[2][2]{};
     const float *tuned = nullptr; float tn(int key) const { return tuned ? tuned[key & 127] : 0.f; }   /* the scale of the session (MTS-ESP): semitones for each key */
     void prepare(float x) { sr = x; blow_.resize(N); for (int i = 0; i < N; ++i) blow_[(size_t)i].init(x, (uint32_t)(i * 37 + 11)); for (int i = 0; i < N; ++i) v[i].r.s = 0x2c7du * (uint32_t)(i * 37 + 11), v[i].pipe.init((int)(x / 18)); for (auto &h : hall) h.init(x); stage.prepare(x); sag.prepare(x); dice.s = 0x51b7c3u; whim.s = 0x77a1f3u; for (int k = 0; k < K; ++k) { const float q = std::min(4.9999f, std::log2(1.f + k)); knotI[k] = (int)q; knot[k] = q - (int)q; } rev.init(x); guard.prepare(x, .7f); }
     static int family(int in) { return in <= FLUGEL ? 0 : in == HORN ? 1 : in <= BASSBONE ? 2 : 3; }
@@ -116,6 +116,8 @@ struct Brass {
         p->cut = 0; if (s.cleanUp > 0 && key < 62) for (auto &q : v) if (&q != p && q.on && q.gate && q.key < key) { p->cut = s.cleanUp * std::min(1.f, (62 - key) / 12.f); break; }
         if (p->solo) { auto &b = mine(*p); habits(*p, b); b.take(KINDS[in], MUTES[in][p->mute], s.metal); b.tune = TUNED[in]; b.begin(key, strength(*p), true); return; }
         colour(*p, false); std::memcpy(p->th, phases(in, (float)key), sizeof p->th); if (det != 0) for (int k = 0; k < K; ++k) p->th[k] += r.bi() * .5f;
+        /* the players of one key agree on the ground of the tone: with every man starting somewhere else the first overtones added up on one key and cancelled each other on the next */
+        if (s.choir) for (int k = 0; k < 3; ++k) p->th[k] = TAU * std::fmod((float)(k + 1) * hz * late, 1.f) + r.bi() * .35f;
         std::fill(p->a, p->a + K, 0.f); std::fill(p->to, p->to + K, 0.f);
         for (int k = 0; k < K; ++k) { p->w1[k] = r.bi() * .7f; p->w2[k] = 0; p->lag[k] = r.bi() * .05f; } }
     void noteOff(int key, int in = -1) { for (auto &p : v) if (p.on && p.gate && p.key == key && (in < 0 || p.in == in)) { p.gate = false; p.tRel = 0; } }
@@ -225,7 +227,8 @@ float roll() { return whim.bi() * .5f + .5f; }
                     auto &q = v[j]; q.pipe.push(x); const float side = std::fabs(q.pan), far = q.pipe.read(1.f + side * s.stage * .0085f * sr); const float wall = s.stage * (.10f + .34f * side); const float a = q.pan > 0 ? far : x, b = q.pan > 0 ? x : far; l += a * pl[j] + wall * q.pipe.tap(place[j][0]); r += b * pr[j] + wall * q.pipe.tap(place[j][1]); g[j % 3] += x; }
                 else { l += x * pl[j]; r += x * pr[j]; g[j % 3] += x; } }
             sag.set(s.sag); sag.run(l, r); float el = 0, er = 0; for (int h = 0; h < 3; ++h) { float a, b; hall[h].run(g[h], a, b); if (h & 1) std::swap(a, b); el += a; er += b; }
-            const float x[2] = {l, r}; float y[2]; stage.run(x, y); l += .35f * el + s.stage * y[0]; r += .35f * er + s.stage * y[1]; float wl, wr; rev.run(l, r, wl, wr, 1); l = (l * dry + wl * wet) * s.volume; r = (r * dry + wr * wet) * s.volume;
+            const float x[2] = {l, r}; float y[2]; stage.run(x, y); /* (as in flow::Room: the early echoes leave the ground alone, else every key has another low end) */
+            { const float k = 1 - std::exp(-TAU * 400 / sr); const float e[2] = {.35f * el + s.stage * y[0], .35f * er + s.stage * y[1]}; for (int c = 0; c < 2; ++c) { early[c][0] += k * (e[c] - early[c][0]); const float u = e[c] - early[c][0]; early[c][1] += k * (u - early[c][1]); (c ? r : l) += u - early[c][1]; } } float wl, wr; rev.run(l, r, wl, wr, 1); l = (l * dry + wl * wet) * s.volume; r = (r * dry + wr * wet) * s.volume;
             guard.run(l, r); L[i] = l; R[i] = r; if (std::fabs(l) + std::fabs(r) > 2e-6f) still = 0; else ++still; } }
 };
 }

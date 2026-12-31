@@ -27,7 +27,7 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 - Low notes came into tune late: a trumpet below key 52 now borrows trombone notes (`source`), and `dsp/onset.inc` (`tools/onset.py`) takes every recording's own way into tune out. Check: `tools/settle.py`.
 - Less shrill (1 to 3 kHz down), more edge (real overtones up, `edge()` exciter per player, METAL feeds it), drier (HALL .08, STAGE .18). Never lift the hiss: compare tone and noise above 3 kHz.
 - SAG (OFF, LIGHT, MEDIUM, HEAVY; default MEDIUM, remembered on the computer, not part of a sound): every note has its own delay, rise, curve, scoop, tongue and recording. Check: `tools/sag_test.py`. CL: only the lowest note keeps its full low end. With SAG OFF and CL on the DEEP CHOIR is exactly the approved one.
-- Balance: low players hold back when somebody plays above (`DUCK`), test 'right hand' in `hb_test`. DEEP CHOIR is left as approved.
+- Balance: low players hold back when somebody plays above (`DUCK`), test 'right hand' in `hb_test`.
 - DEEP CHOIR and ENSEMBLE: by the bells and the display, no buttons.
 
 ## Test version 3 (the owner's notes on version 2: "sound much better now")
@@ -37,6 +37,25 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 
 ## 1.1
 - POLY soloists: `seat()` in the processor. A line stays in the middle, only notes struck within 35 ms open up, nothing below key 48. Test 'a line leans' in `hb_test`.
+
+## Balance (the owner: "the low instruments are much louder than the ones on top, most of all with velocity")
+- State: approved by the owner by ear on 31.12.2026 (test version 3), released with 1.4. The DEEP CHOIR in 1.4 is the approved one now.
+- `dsp/balance.inc`: dB per sound, key (24 to 91) and strength, a plain gain on the note, no compressor. Written by `tools/balance.py write` from what target `balance` plays (repeat until it stands still). After any change to colour, EQ, exciter, notes or gains: measure again.
+- The ear: ISO 226 at 70 phon, excitation spread 27 / 12 dB per Bark, ^.27, added. (Fixed boxes per Bark were wrong: keys jumped by 3 dB when an overtone crossed an edge.) Plain level or LUFS do not show it: a low note has more overtones and is louder than its level.
+- Goal: even with a gentle slope: .6 dB less below C3, about 3 dB less at the top (high notes must never hurt). All sounds share one level per strength, the DEEP CHOIR has its own narrower range. Its colour is untouched, its key balance is new.
+- `pick()`: a softer recording than asked costs 9 per layer (it cannot be made bright), a louder one 3. Before, single hits fell by up to 15 dB.
+- `DUCK` stays at 4, the table does the work. Test: 'seven keys', 'the same hit twelve times' in `hb_test`.
+
+## Warmth (the owner on the first balance test: "very poor in bass, extremely cold, please more natural")
+- Two hands on the ENSEMBLE: everything below 250 Hz lay 11 to 28 dB under the middle. The recordings miss the fundamental (microphone at the bell), and the first table had taken 3 to 4 dB of bass from tuba and choir.
+- `Bells` (per recording): six bells travel with the first six harmonics. `tools/harm.py` measures every recording (`dsp/harm.inc`: H_ and the even course C_ of the instrument); each recording is put on the course, then the fundamental (up to 11 dB) and the octave (up to 6 dB) are lifted towards `GROUND` / `OCTAVE`. Nothing is painted on. BODY moves them too.
+- `VOICE` softer at 750 Hz and above 5 kHz, `EDGE` 30 % less, the cut of CL at 420 Hz is 3 dB instead of 7.
+- Check: `balance out.raw 0 5 0` plays two-handed chords; `tools/colour.py` compares single notes with the recordings.
+
+## Borders (the owner on test 2: "G sharp is warm, B flat is as before, there is a split")
+- Causes: the band equaliser hit harmonics of one key and missed them on the next; hard changes of players at 41 / 47 / 53 / 60 (ENSEMBLE) and 37 / 44 / 52 / 60 (DEEP CHOIR); the choir's players cancelled each other's fundamental on some keys; fixed early echoes (a comb of +-4 dB below 450 Hz).
+- Now: `Bells`; ranges with soft ends in `play()`; `th` of the first three overtones aligned in `Brass::noteOn`; early echoes high-passed in `flow::Room` and `Brass`; `ground()` lets borrowed notes go over across an octave. The DEEP CHOIR is no longer bit for bit the approved example, its players and colours are.
+- Check: `tools/warm.py out.raw out.txt .6` (steps from key to key), test 'warmth' in `hb_test`.
 
 ## Open
 - Versions 1.0 and 1.1 released on 24 Dec 2026. Homepage card and manual: `heiligs-blechle` in the website repo.
