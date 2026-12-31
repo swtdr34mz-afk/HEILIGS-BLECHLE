@@ -11,6 +11,9 @@
 namespace hb { namespace flow {
 #include "notes.inc"
 #include "onset.inc"
+#include "balance.inc"
+/* every key as loud to the ear as its neighbours, at every strength (measured, tools/balance.py): dB for this sound, key and strength */
+inline float even(int sound, float key, float d) { key = std::min(std::max(key, 24.f), 90.999f); const int k = (int)key - 24; const float f = key - (float)(k + 24), v = std::min(std::max((d - .2f) * 5, 0.f), 3.999f); const int j = (int)v; const float g = v - (float)j; const auto *t = EVEN[sound]; return .1f * ((t[k][j] * (1 - f) + t[k + 1][j] * f) * (1 - g) + (t[k][j + 1] * (1 - f) + t[k + 1][j + 1] * f) * g); }
 enum { TPT, TBN, HRN, TUB, NINST };
 static const char *const NAME[NINST] = {"TRUMPET", "TROMBONE", "FRENCH HORN", "TUBA"};
 static const char *const FILE_[NINST] = {"tpt", "tbn", "hrn", "tub"};
@@ -18,7 +21,7 @@ struct Kind { const Note *n; const Onset *o; int count; const Shade *s; int lo, 
 #define HB_K(X) N_##X, O_##X, (int)(sizeof(N_##X) / sizeof(Note)), S_##X, LO_##X, HI_##X
 static const Kind KIND[NINST] = {{HB_K(TPT), .034f, 1.f, .20f, false}, {HB_K(TBN), .036f, .45f, .17f, true}, {HB_K(HRN), .042f, .35f, .15f, false}, {HB_K(TUB), .050f, .3f, .13f, false}};
 #undef HB_K
-constexpr float RATE = 48000; constexpr int NB = 11; constexpr float DUCK = 4.f; constexpr float AMOUNT = 2.2f;
+constexpr float RATE = 48000; constexpr int NB = 11; constexpr float DUCK = 1.5f; constexpr float AMOUNT = 2.2f;
 /* the voicing of the soloists: less of the shrill upper middle (1 to 3 kHz); how much air and edge the exciter adds above */
 static const float VOICE[NINST][11] = {{0, 0, .5f, 1, .5f, 0, -4.5f, -4.5f, -1.5f, 5, 8}, {0, 0, 0, 0, 0, -.5f, -1.5f, -1, 1, 1, -4}, {0, 0, 0, 0, 0, 0, 0, 1.5f, 2.5f, 1, -3}, {0, 0, 0, 0, 0, .5f, 1.5f, 2, 0, -4, -4}};
 static const float EDGE[NINST] = {1.f, 1.f, .8f, .6f}, FROM[NINST] = {1000, 800, 520, 330}, ABOVE[NINST] = {3500, 2900, 2200, 1500};
@@ -64,6 +67,8 @@ struct Player {
     /* SAG, the breath that has to build up first: every note has its own (how late, how long, which curve, how far below, how much tongue) */
     float sag = 0, rise = .01f, curve = 1, under = 0, tip = 1, shine = 0, room = 0, trim = 0, soft_ = 0; bool upper = false, part = false; struct Memory { const Note *n[14]{}; int at = 0; } *mem = nullptr;
     float roll() { return .5f + .5f * r.bi(); }
+    float struck = 1;      /* the ENSEMBLE plays some of its players softer than the key: the table asks for the strength of the key */
+    float dynNow_() const { return dynNow / struck; }
     const float *tuned = nullptr; float tone(int k) const { return (float)k + (tuned ? tuned[k & 127] : 0.f); }   /* the scale of the session (MTS-ESP): semitones for each key */
     /* below its own recordings a trumpet borrows trombone notes (in the trumpet's colour): a note played at a third of its speed also begins at a third of its speed */
     static int source(int in2, float k) { return in2 == TPT && k < 51.5f ? (k < 33.5f ? TUB : TBN) : in2 == HRN && k < 30.f ? TUB : in2 == TBN && k < 33.f ? TUB : in2; }
@@ -74,7 +79,7 @@ struct Player {
     float edge(float x, float a, float ch, float cl, float co) { h1 += ch * (x - h1); float y = x - h1; h2 += ch * (y - h2); y -= h2; l1 += cl * (y - l1); l2 += cl * (l1 - l2); y = l2; const float e = std::fabs(y); ev += (e > ev ? .02f : .0012f) * (e - ev); const float u = clampf(y / (ev * 1.8f + 1e-5f), -2.5f, 2.5f); const float w = std::max(0.f, u - .35f); float z = w * w * ev;      /* only the crests of the wave: that is where brass turns to metal */ dc += .004f * (z - dc); z -= dc; o1 += co * (z - o1); z -= o1; o2 += co * (z - o2); return x + a * (z - o2); }
     const Note *pick(int in2, float k, float v, bool shortNote) {
         const Kind &q = KIND[in2]; const Note *b = nullptr; float best = 1e9f; const int want = layer(v);
-        for (int i = 0; i < q.count; ++i) { const Note &s = q.n[i]; const float d = std::fabs(s.k - k), c = d * (d < .4f ? 2.2f : 3.2f) + (s.lay == want ? 0.f : s.lay == 0 ? 6.f : 2.2f) + (&s == used[0] || &s == used[1] ? 2.6f : 0.f) + played(&s) + (shortNote ? 0.f : std::max(0.f, 1.2f - s.end) * .5f); if (c < best) { best = c; b = &s; } }
+        for (int i = 0; i < q.count; ++i) { const Note &s = q.n[i]; const float d = std::fabs(s.k - k), c = d * (d < .4f ? 2.2f : 3.2f) + (s.lay == want ? 0.f : s.lay > want ? 3.f * (float)(s.lay - want) : 9.f * (float)(want - s.lay))      /* a soft recording in a loud line is heard as a hole: rather the neighbour's note. A loud one can be made darker */  + (&s == used[0] || &s == used[1] ? 2.6f : 0.f) + played(&s) + (shortNote ? 0.f : std::max(0.f, 1.2f - s.end) * .5f); if (c < best) { best = c; b = &s; } }
         used[1] = used[0]; used[0] = b; if (mem) { mem->n[mem->at] = b; mem->at = (mem->at + 1) % 14; } return b; }
     /* a chord struck again takes other recordings: never the same beginning twice */
     float played(const Note *n) const { if (!mem) return 0; float c = 0; for (int i = 0; i < 14; ++i) if (mem->n[i] == n) c = std::max(c, 5.f - .2f * (float)((mem->at - 1 - i + 14) % 14)); return c; }
@@ -110,7 +115,7 @@ struct Player {
                 to = tone(key); if (tt > 1) from = to; K = from + (to - from) * smo((tt - at + w * .5f) / w) + (tt > at + .012f ? swing * std::exp(-(tt - at - .012f) / .024f) * std::cos(TAU * 27 * (tt - at - .012f)) : 0.f);
                 dynNow += (clampf(dyn, 0, 1.08f) - dynNow) * (t < .004f ? 1.f : 1 - std::exp(-dt / .045f));
                 const float pitch = K + bend + det * .01f - .01f * under * std::exp(-t / (.30f * rise + .012f)) + .05f * s.life * dr + .26f * vb, full = smo(t / (1.7f * rise)), d = clampf((dynNow + shine) * (1 - .42f * sag * (1 - full)) + .05f * vb + .025f * s.life * lv, .02f, 1.08f);
-                trim += (room - trim) * (t < .004f ? 1.f : 1 - std::exp(-dt / .12f)); level = trim - 13 * (1 - d) + .9f * vb + .8f * (s.life - .2f) * lv + 6 * std::min(0.f, d - .25f) / .25f; float want[NB]; shade(in, K, clampf(d + .7f * (s.metal - .5f) + .03f * trim - soft_, 0, 1), want); const float shrill = in == TPT ? -3.f * smo((K - 60) / 12) : 0.f;
+                trim += (room - trim) * (t < .004f ? 1.f : 1 - std::exp(-dt / .12f)); level = trim + even(part ? 5 : in, K, dynNow_()) - 13 * (1 - d) + .9f * vb + .8f * (s.life - .2f) * lv + 6 * std::min(0.f, d - .25f) / .25f; float want[NB]; shade(in, K, clampf(d + .7f * (s.metal - .5f) + .03f * trim - soft_, 0, 1), want); const float shrill = in == TPT ? -3.f * smo((K - 60) / 12) : 0.f;
                 for (auto &e : h) if (e.on) { float g[NB]; for (int j = 0; j < NB; ++j) { const float hz = OCT[j]; const float mud = s.clean && upper && K < 62 && hz < 420 ? -7.f * smo((62 - K) / 12) : 0.f; g[j] = mud + clampf((want[j] - e.n->b[j]) * .85f, -24, 4) + 12 * (s.metal - .5f) * clampf(std::log2(hz / 1000) / 2, -.35f, 1.f) + VOICE[in][j] + (j == 7 ? .6f * shrill : j == 8 ? shrill : j == 9 ? .7f * shrill : 0.f) + (in == TPT && K < 51.5f && j > 7 ? (j == 8 ? -3.f : j == 9 ? -10.f : -16.f) : 0.f) + 12 * (s.body - .5f) * (1 - smo((hz - 250) / 700)); } e.eq.set(sv, g, e.pos == 0 || e.swell == 1); /* every note is in tune after the same short time, low or high: a small rest of the scoop stays, the recording's own way there is taken out */
                     const float scoop = .30f * e.left * std::max(0.f, 1 - t / .085f), cents = table(e.o->c, e.pos, 126.99f) * (1 - scoop); e.swell = std::exp2((pitch - e.n->k - .01f * cents) / 12) * RATE / sr;
                     e.lift = e.left > 0 && e.pos < 600 * 40 ? dB(clampf(-24 * std::max(0.f, 1 - t / .060f) - table(e.o->l, e.pos, 62.99f) - 1.5f, 0, 8)) : 1.f; if (tNote > .3f) e.gain += (1 - e.gain) * dt * .8f; }
@@ -136,8 +141,8 @@ struct Band {
     const float *tuned = nullptr;
     Player *find() { Player *b = nullptr; for (auto &q : p) if (!q.on) return &q; for (auto &q : p) if (!b || (q.gate ? 1e9f : 0) + (float)q.age < (b->gate ? 1e9f : 0) + (float)b->age) b = &q; return b; }
     /* line: the solo player; a key pressed while another is held is bound to it */
-    void solo(const Bank &b, int in, int key, float v, int ch) { Player &q = p[0]; q.tuned = tuned; ++clock; q.age = clock; if (q.on && q.gate && q.in == in && q.K > 0) { q.ch = ch; q.bind(b, key, v, s, sr); } else { q.part = false; q.soft_ = 0; q.late = 0; q.det = 0; q.pan = 0; q.strike(b, in, key, v, ch, sr, s.sag, .3f * next()); q.dynNow = clampf(blow(q), 0, 1); } }
-    void add(const Bank &b, int in, int key, float v, int ch, float pan, float det, float late, bool part = false, float soft = 0) { Player *q = nullptr; for (int i = 1; i < N && !q; ++i) if (!p[i].on) q = &p[i]; if (!q) { q = &p[1]; for (int i = 2; i < N; ++i) if ((p[i].gate ? 1e9f : 0) + (float)p[i].age < (q->gate ? 1e9f : 0) + (float)q->age) q = &p[i]; } ++clock; q->tuned = tuned; q->age = clock; q->late = late; q->det = det; q->pan = pan; q->part = part; q->soft_ = soft; q->strike(b, in, key, v, ch, sr, s.sag, next()); q->dynNow = clampf(blow(*q), 0, 1); }
+    void solo(const Bank &b, int in, int key, float v, int ch) { Player &q = p[0]; q.tuned = tuned; ++clock; q.age = clock; if (q.on && q.gate && q.in == in && q.K > 0) { q.ch = ch; q.bind(b, key, v, s, sr); } else { q.part = false; q.soft_ = 0; q.struck = 1; q.late = 0; q.det = 0; q.pan = 0; q.strike(b, in, key, v, ch, sr, s.sag, .3f * next()); q.dynNow = clampf(blow(q), 0, 1); } }
+    void add(const Bank &b, int in, int key, float v, int ch, float pan, float det, float late, bool part = false, float soft = 0, float struck = 1) { Player *q = nullptr; for (int i = 1; i < N && !q; ++i) if (!p[i].on) q = &p[i]; if (!q) { q = &p[1]; for (int i = 2; i < N; ++i) if ((p[i].gate ? 1e9f : 0) + (float)p[i].age < (q->gate ? 1e9f : 0) + (float)q->age) q = &p[i]; } ++clock; q->tuned = tuned; q->age = clock; q->late = late; q->det = det; q->pan = pan; q->part = part; q->soft_ = soft; q->struck = struck; q->strike(b, in, key, v, ch, sr, s.sag, next()); q->dynNow = clampf(blow(*q), 0, 1); }
     void off(int key) { for (auto &q : p) if (q.on && q.gate && q.key == key) q.off(); }
     void allOff() { for (auto &q : p) q.gate = false; }
     void render(const Bank &b, float *L, float *R, int n) { float to_[NINST]; for (int i = 0; i < NINST; ++i) { to_[i] = now[i] + (mix[i] - now[i]) * std::min(1.f, (float)n / (.02f * sr)); level[i] *= std::exp(-(float)n / (.18f * sr)); } lowest = 999; int highest = 0; for (auto &q : p) if (q.on && q.gate) lowest = std::min(lowest, q.key), highest = std::max(highest, q.key); for (auto &q : p) if (q.on) { if (q.gate) { q.upper = q.key > lowest;

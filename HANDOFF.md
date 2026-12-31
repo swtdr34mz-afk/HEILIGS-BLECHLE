@@ -38,6 +38,14 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 ## 1.1
 - POLY soloists: `seat()` in the processor. A line stays in the middle, only notes struck within 35 ms open up, nothing below key 48. Test 'a line leans' in `hb_test`.
 
+## Balance (the owner: "the low instruments are much louder than the ones on top, most of all with velocity")
+- State: PR from `balance`, labels `test` + `hold`, waits for the owner's ear. Then take the labels off, add `mac`.
+- `dsp/balance.inc`: dB per sound, key (24 to 91) and strength, a plain gain on the note, no compressor. Written by `tools/balance.py write` from what target `balance` plays (repeat until it stands still). After any change to colour, EQ, exciter, notes or gains: measure again.
+- The ear: ISO 226 at 70 phon, critical bands ^.27, added. Plain level or LUFS do not show it: a low note has more overtones and is louder than its level.
+- Goal: flat from C2 to C5, a little less at both ends (high notes must never hurt). All sounds share one level per strength, the DEEP CHOIR has its own narrower range. Its colour is untouched, its key balance is new.
+- `pick()`: a softer recording than asked costs 9 per layer (it cannot be made bright), a louder one 3. Before, single hits fell by up to 15 dB.
+- `DUCK` is 1.5 now (was 4), the table does the work. Test: 'seven keys', 'the same hit twelve times' in `hb_test`.
+
 ## Open
 - Versions 1.0 and 1.1 released on 24 Dec 2026. Homepage card and manual: `heiligs-blechle` in the website repo.
 - No recordings yet for flugelhorn, euphonium, bass trombone, mutes.

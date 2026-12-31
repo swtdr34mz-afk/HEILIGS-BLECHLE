@@ -1,6 +1,10 @@
 # Changes
 
 ## Unreleased
+- Every key is now equally loud to the ear, from the lowest tuba to the highest trumpet, soft or hard. Before, the low notes covered the high ones, most of all when played hard
+- The instruments match each other too: switch from trumpet to tuba and the level stays
+- No more notes that drop out: played hard, now and then a dull, much quieter recording came up. Gone
+- No compressor: hard is still louder than soft, only the balance is right. The DEEP CHOIR keeps its colour, its upper notes come through better
 
 ## 1.3
 - Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->

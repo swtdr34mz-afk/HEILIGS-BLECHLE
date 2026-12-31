@@ -78,9 +78,9 @@ void BlechleProcessor::play(int n, float v, int ch)
         if (n < 37) { p[0] = { CONTRA, -.05f, 1.f }; p[1] = { TUBA, .12f, .8f }; } else if (n < 44) { p[0] = { TUBA, -.1f, .9f }; p[1] = { BASSBONE, .25f, .75f }; } else if (n < 52) { p[0] = { BASSBONE, .45f, .7f }; p[1] = { EUPHONIUM, -.35f, .8f }; }
         else if (n < 60) { p[0] = { TROMBONE, .55f, .6f }; p[1] = { HORN, -.5f, .8f }; } else { p[0] = { HORN, -.65f, .75f }; p[1] = { FLUGEL, .3f, .5f }; }
         const float sag = value(SAG) / 3.f, wait = sag * (.002f + .075f * band.next()) * (1.25f - .5f * v);      /* OFF: exactly the approved choir */
-        choir.noteOff(n); for (int i = 0; i < k; i++) choir.noteOn(n, juce::jlimit(.05f, 1.f, .43f + .45f * v + .03f * normal()), p[i].in, ch, normal() * 4.5f, wait * (i ? .7f + .6f * band.next() : 1.f) + std::abs(normal()) * .014f + .006f * (float)i, p[i].pan, p[i].g); }
+        choir.noteOff(n); const float even = flow::dB(flow::even(CHOIR, (float)n, v)); for (int i = 0; i < k; i++) choir.noteOn(n, juce::jlimit(.05f, 1.f, .43f + .45f * v + .03f * normal()), p[i].in, ch, normal() * 4.5f, wait * (i ? .7f + .6f * band.next() : 1.f) + std::abs(normal()) * .014f + .006f * (float)i, p[i].pan, p[i].g * even); }
     else if (instNow == ENSEMBLE) { using namespace hb::flow; band.off(n);
-        auto one = [&](int in, float vel, float pan, float soft = 0) { band.add(b, in, n, vel * v, ch, pan, normal() * 5, std::abs(normal()) * .009f, true, soft); };
+        auto one = [&](int in, float vel, float pan, float soft = 0) { band.add(b, in, n, vel * v, ch, pan, normal() * 5, std::abs(normal()) * .009f, true, soft, vel); };
         if (n < 41) { one(TUB, 1, -.1f); if (n > 33) one(TBN, .72f, .35f); } else if (n < 53) { one(TBN, 1, .40f); one(n < 47 ? TUB : HRN, .72f, n < 47 ? -.1f : -.5f); } else if (n < 60) { one(HRN, 1, -.5f); one(TBN, .72f, .45f); }
         else { const float h = juce::jmin(1.f, (float)(n - 59) / 10.f); one(HRN, 1 - .22f * h, -.5f); one(TPT, .48f + .14f * h - .02f * (float)juce::jmax(0, n - 74) - (n > 75 ? .05f : 0.f), .22f, .14f); if (n < 65) one(TBN, .60f, .45f); } }      /* the trumpets come in little by little and stay round (tools/ens.py) */
     else if (polyNow) { band.off(n); band.add(b, instNow, n, v, ch, seat(n), normal() * 1.5f, std::abs(normal()) * .005f); }
