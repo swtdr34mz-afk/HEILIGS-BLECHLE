@@ -19,10 +19,11 @@ def loud(x):
     w=10**(np.interp(np.log10(np.maximum(f,20)),np.log10(F),W)/10); w[f<18]=0
     d=lambda v:10*np.log10(v+1e-12); return d((X*w).sum()),d((X*kw(f)).sum()),d(X.sum())
 def zw(x):
+    """phon-like. The ear's filters lie at every frequency, not in fixed boxes: the excitation spreads 27 dB per Bark downwards and 12 upwards"""
     n=len(x);X=abs(np.fft.rfft(x*np.hanning(n)))**2/(n*n*.375)*2;f=np.fft.rfftfreq(n,1/SR)
     w=10**(np.interp(np.log10(np.maximum(f,20)),np.log10(F),W)/10);w[f<18]=0
-    z=13*np.arctan(.00076*f)+3.5*np.arctan((f/7500)**2);e=np.bincount(np.minimum(z.astype(int),23),X*w,24)
-    return 10/.27*np.log10((np.maximum(e,1e-9)**.27).sum())
+    z=13*np.arctan(.00076*f)+3.5*np.arctan((f/7500)**2);e=np.bincount(np.minimum((z*10).astype(int),239),X*w,240);d=np.arange(-30,81)*.1;K=10**(np.where(d<0,27*d,-12*d)/10)
+    return 10/.27*np.log10((np.maximum(np.convolve(e,K)[30:270],1e-9)**.27).sum()*.1)
 V=(.2,.4,.6,.8,1.);N=['TRUMPET','TROMBONE','HORN','TUBA','DEEP CHOIR','ENSEMBLE']
 def load(files):
     D=np.zeros((6,68,5,8))+np.nan;P=np.zeros((6,68,5))
@@ -44,8 +45,8 @@ def report(D,P):
             print(f'   {V[v]}: middle {np.median(q[20:36]):6.1f}  spread {max(t)-min(t):5.1f}  60-84 against 36-52 {m[i,36:61,v].mean()-m[i,12:29,v].mean():6.1f}  neighbours {abs(np.diff(q)).mean():4.1f}  peak {20*np.log10(P[i,4:65,v].max()):6.1f}')
 GOAL=(-16,-11,-7,-3,0);GOAL_CHOIR=(-9.4,-6.5,-4.8,-3.1,-1.5)      # the DEEP CHOIR keeps its own, narrower range
 def table(D,old=None):
-    """what every key needs: even for the ear, with a gentle slope as in a real room: a little more below C3, a little less on top (the last bass notes are more pressure than tone, the highest must not hurt)"""
-    m=np.nanmedian(D,3);k=np.arange(24,92);end=1.2*np.clip((54-k)/8,0,1)-.35*np.maximum(0,33-k)-.07*np.maximum(0,k-60)-.07*np.maximum(0,k-72)
+    """what every key needs: even for the ear, with a gentle slope: the bass stands a little behind the melody, the top is a little softer (the last bass notes are more pressure than tone, the highest must not hurt)"""
+    m=np.nanmedian(D,3);k=np.arange(24,92);end=-.6*np.clip((54-k)/8,0,1)-.35*np.maximum(0,33-k)-.07*np.maximum(0,k-60)-.07*np.maximum(0,k-72)
     T=np.zeros((6,68,5)) if old is None else old.copy()
     for i in range(6):
         for v in range(5):

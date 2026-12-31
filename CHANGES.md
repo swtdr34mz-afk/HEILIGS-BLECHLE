@@ -3,6 +3,8 @@
 ## Unreleased
 - A warmer, more natural tone: every note has its ground back, the low end is much fuller, the nasal middle is softer and the cold air on top is gone
 - Chords keep their body: CL takes away less of the lower middle
+- No more borders on the keyboard: neighbouring keys are equally warm, in the ENSEMBLE and the DEEP CHOIR the players hand over to each other over several keys
+- The first echoes of the hall leave the low notes alone, so no single key sticks out
 - Every key is now equally loud to the ear, from the lowest tuba to the highest trumpet, soft or hard. Before, the low notes covered the high ones, most of all when played hard
 - The instruments match each other too: switch from trumpet to tuba and the level stays
 - No more notes that drop out: played hard, now and then a dull, much quieter recording came up. Gone
