@@ -1,0 +1,13 @@
+{
+  "swtdCard": 1,
+  "plugin": "HEILIGS BLECHLE",
+  "shelf": "INSTR",
+  "kind": "brass",
+  "tile": { "code": "BLCH", "name": "HEILIGS BLECHLE", "body": "#121418", "accent": "#ffa94a" },
+  "pitch": "mpe-switch",
+  "tip": {
+    "roles": ["brass", "pad"],
+    "genres": ["weird"],
+    "text": "HEILIGS BLECHLE is brass from tuba to trumpet. Play the left hand first, the rest stands up by itself."
+  }
+}

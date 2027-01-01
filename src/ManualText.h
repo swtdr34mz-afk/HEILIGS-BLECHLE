@@ -40,7 +40,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "TAPE", "Recorded on tape: warmer, darker, loud moments bend softly. No hiss, no crackle. At zero it is off." },
     { 'R', "VOLUME", "What goes out." },
     { 'H', "Extras", "" },
-    { 'R', "Blow harder", "Key pressure swells the tone and turns it to metal. A breath controller (CC 2) or expression (CC 11) works too." },
+    { 'R', "Blow harder", "Key pressure swells the tone and turns it to metal. BREATH at the foot of the panel: click it and choose what blows, aftertouch, mod wheel, breath controller (CC 2), CC 11, or Learn any other. Then it alone decides, from silence to full. AUTO: velocity, with pressure, CC 2 and CC 11 on top." },
     { 'R', "MTS-ESP", "Plays in the scale of M1CR0 or any other MTS-ESP master in your project. Nothing to switch on, held notes follow." },
     { 'R', "MIDI Learn", "Right-click any control, pick MIDI Learn, move a knob on your controller." },
     { 'R', "Section zoom", "Click a section's name: it fills the window. Esc goes back." },

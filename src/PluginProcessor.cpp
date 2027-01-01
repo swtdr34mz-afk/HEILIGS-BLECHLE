@@ -48,13 +48,14 @@ void BlechleProcessor::prepareToPlay(double sr, int block)
 void BlechleProcessor::controls()
 {
     auto g = [](float &a, float b) { a += (b - a) * .10f; }; const bool fingers = value(MPE) > .5f;
-    g(exprNow, juce::jlimit(0.f, 1.f, cc2 * cc11)); g(hall, value(HALL)); g(size, value(SIZE)); g(stage, juce::jmin(1.f, .06f + 1.55f * value(HALL)));      /* the first answers of the stage grow with the hall */
+    blower.step(); const float turned = blower.wheel() ? 0.f : wheel;      /* (the mod wheel blows: it does nothing else then) */
+    g(exprNow, blower.chosen() ? 1.f : juce::jlimit(0.f, 1.f, cc2 * cc11)); const float blow = blower.blown(); g(hall, value(HALL)); g(size, value(SIZE)); g(stage, juce::jmin(1.f, .06f + 1.55f * value(HALL)));      /* the first answers of the stage grow with the hall */
     tape.set(value(TAPE)); for (int i = 0; i < NMIX; i++) { const float x = value(MIXTUB + i); band.mix[mixOf(i)] = x < -29.5f ? 0.f : juce::Decibels::decibelsToGain(x); }
     gainTo = (instNow == CHOIR ? .1f : instNow == ENSEMBLE ? .080f : polyNow ? .092f : .165f);      /* so that chords still pass the guard */
-    auto &s = band.s; g(s.slide, value(SLIDE)); g(s.tongue, value(TONGUE)); g(s.metal, value(METAL)); g(s.body, value(BODY)); g(s.life, value(LIFE)); g(s.vib, juce::jmin(1.2f, value(VIB) + wheel * .8f)); g(s.vibHz, value(RATE)); s.sag = value(SAG) / 3.f; s.clean = value(CLEAN) > .5f; choir.s.cleanUp = s.clean ? 1.f : 0.f; band.expr = exprNow; band.push = press1; band.mpe = fingers;
+    auto &s = band.s; g(s.slide, value(SLIDE)); g(s.tongue, value(TONGUE)); g(s.metal, value(METAL)); g(s.body, value(BODY)); g(s.life, value(LIFE)); g(s.vib, juce::jmin(1.2f, value(VIB) + turned * .8f)); g(s.vibHz, value(RATE)); s.sag = value(SAG) / 3.f; s.clean = value(CLEAN) > .5f; choir.s.cleanUp = s.clean ? 1.f : 0.f; band.expr = exprNow; band.blown = choir.chosen = blow; band.touchOnly = choir.touchOnly = blower.touch(); { float most = press1; if (fingers) for (float x : band.press) most = juce::jmax(most, x); hushTo = instNow == CHOIR ? swtd::Breath::fade(blow) : blower.down(most, 7); }      /* (the recorded players hardly get softer, only darker) */ band.push = press1; band.mpe = fingers;
     /* the choir breathes together, slowly; pressure or a breath controller takes over */
     swell += 32.f / (float)getSampleRate() / 5.2f; if (swell >= 1) swell -= 1; bool any = false; for (auto &p : choir.v) any |= p.on; if (!any) swell = 0;
-    auto &c = choir.s; g(c.metal, value(METAL)); g(c.tongue, value(TONGUE)); g(c.life, value(LIFE)); g(c.vib, juce::jmin(1.f, value(VIB) + wheel * .5f)); g(c.vibHz, value(RATE)); choir.expr = exprNow * (.86f + .18f * (.5f - .5f * std::cos(hb::TAU * swell))); choir.push = press1; choir.mpe = fingers; choir.bendAll = band.bendAll; for (int n = 0; n < 17; n++) { choir.press[n] = band.press[n]; choir.bend[n] = band.bend[n]; }
+    auto &c = choir.s; g(c.metal, value(METAL)); g(c.tongue, value(TONGUE)); g(c.life, value(LIFE)); g(c.vib, juce::jmin(1.f, value(VIB) + turned * .5f)); g(c.vibHz, value(RATE)); choir.expr = exprNow * (.86f + .18f * (.5f - .5f * std::cos(hb::TAU * swell))); choir.push = press1; choir.mpe = fingers; choir.bendAll = band.bendAll; for (int n = 0; n < 17; n++) { choir.press[n] = band.press[n]; choir.bend[n] = band.bend[n]; }
     room.set(hall, size, stage);
 }
 /* another instrument: before the block's notes, so that the first one already belongs to it */
@@ -73,7 +74,7 @@ float BlechleProcessor::seat(int n)
 void BlechleProcessor::play(int n, float v, int ch)
 {
     auto &b = notes->bank; auto normal = [this] { float z = 0; for (int i = 0; i < 4; i++) z += dice.bi(); return z * .87f; };
-    if (instNow == CHOIR) {      /* every key is a small section, nobody exactly together: the approved setting (tools/demos.py, d2) */
+    if (instNow == CHOIR) { if (blower.deaf()) v = .8f;      /* every key is a small section, nobody exactly together: the approved setting (tools/demos.py, d2) */
         struct Part { int in; float pan, g; }; Part p[4]; int k = 0; using namespace hb;
         /* the seven players of the approved choir; each comes in and leaves over a few keys, so that no key is a border */
         auto in = [&](int who, float pan, float g, int a, int b, int c, int d) { const float w = n < b ? (float)(n - a) / (float)(b - a) : n > c ? (float)(d - n) / (float)(d - c) : 1.f; if (w > .05f && k < 4) p[k++] = { who, pan, g * std::sqrt(juce::jmin(1.f, w)) }; };
@@ -117,7 +118,7 @@ void BlechleProcessor::render(float *l, float *r, int n)
         const int k = juce::jmin(n, untilControls); float a[2][32] {}, c[2][32] {}; band.render(notes->bank, a[0], a[1], k); choir.render(c[0], c[1], k); const float to = juce::Decibels::decibelsToGain(value(VOL), -30.0f);
         for (int i = 0; i < k; i++) {
             vol += (to - vol) * .002f; gain += (gainTo - gain) * .0005f; const float gb = instNow == CHOIR ? .1f : gain;
-            float x = gb * a[0][i] + 3.0f * c[0][i], y = gb * a[1][i] + 3.0f * c[1][i]; if (std::abs(x) + std::abs(y) > 1e-6f) quiet = 0; else if (quiet < 1 << 28) quiet++;
+            hushNow += (hushTo - hushNow) * .004f; float x = (gb * a[0][i] + 3.0f * c[0][i]) * hushNow, y = (gb * a[1][i] + 3.0f * c[1][i]) * hushNow; if (std::abs(x) + std::abs(y) > 1e-6f) quiet = 0; else if (quiet < 1 << 28) quiet++;
             if (quiet < (int)(getSampleRate() * 9)) room.run(x, y); else if (quiet == (int)(getSampleRate() * 9)) { room.clear(); const float a = tape.amt, b = tape.to; tape.prepare((float)getSampleRate()); tape.amt = a; tape.to = b; tape.tune(); }      /* nothing sounds: nothing is computed */
             if (quiet <= (int)(getSampleRate() * 9)) tape.run(x, y); else x = y = 0; x *= vol; y *= vol; guard.run(x, y);      /* the groups together, or VOLUME turned up; the bend at the top is only the last net */
             auto safe = [](float v) { return v > .9f ? .9f + .07f * std::tanh((v - .9f) / .07f) : v < -.9f ? -.9f + .07f * std::tanh((v + .9f) / .07f) : v; };
@@ -131,7 +132,7 @@ void BlechleProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuf
         if (buf.getNumChannels() >= 2) { buf.copyFrom(0, from, L.data(), c); buf.copyFrom(1, from, R.data(), c); } else if (buf.getNumChannels() == 1) for (int i = 0; i < c; i++) buf.setSample(0, from + i, .5f * (L[(size_t)i] + R[(size_t)i]));
         from += c; } };
     choose(); int pos = 0;
-    for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1)) handle(m); }
+    for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); const bool blew = blower.take(m); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1) && !blew) handle(m); }
     if (pos < n) out(pos, n);
     for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
     float e[5] {}; for (auto &p : band.p) if (p.on) e[p.in] = juce::jmax(e[p.in], juce::jlimit(0.f, 1.f, p.rel * band.blow(p))); for (auto &p : choir.v) if (p.on) e[4] = juce::jmax(e[4], juce::jlimit(0.f, 1.f, p.env * choir.expr * p.vel * 1.25f));
@@ -146,12 +147,12 @@ void BlechleProcessor::setCurrentProgram(int i)
 }
 void BlechleProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); st.setProperty("soundInst", soundInst.load(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); st.setProperty("soundInst", soundInst.load(), nullptr); blower.save(st); midiLearn.save(st, *this);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void BlechleProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); soundInst = juce::jlimit(0, NINSTR - 1, (int)t.getProperty("soundInst", (int)DEF[INST].def)); midiLearn.load(t, *this); apvts.replaceState(t); }
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); soundInst = juce::jlimit(0, NINSTR - 1, (int)t.getProperty("soundInst", (int)DEF[INST].def)); blower.load(t); midiLearn.load(t, *this); apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *BlechleProcessor::createEditor() { return new BlechleEditor(*this); }
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new BlechleProcessor(); }
