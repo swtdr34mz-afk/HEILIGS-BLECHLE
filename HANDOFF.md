@@ -78,3 +78,4 @@ One file at a time, say exactly what it is, single notes and bound notes, never 
 ## BREATH (January 2027)
 - What blows: AUTO (as before, same sound), aftertouch, or one CC alone from silence to full, with Learn. Shared code: `common/SwtdBreath.h`, test `common/tools/breath_test.h`. Kept with the project (property `breath`), not a parameter, not part of a sound.
 - The switch stands in the line along the foot of the panel. The recorded players hardly get softer by themselves: `hushTo` lets them down 7 dB more (`Breath::down`). Each part of the ENSEMBLE keeps its share (`struck`).
+- Approved on 1 January 2027, released together with the other seven wind instruments (one shared Discord post).
