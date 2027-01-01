@@ -72,6 +72,14 @@ private:
     void bell(juce::Graphics &, int i, juce::Point<float> at, float r, bool halo); void tabPaint(juce::Graphics &);
     Panel &panel; bool mix = false, tabOver = false, tabThere = false; juce::Image night, deck; float glow[BELLS] {}, shown[BELLS] {}, dim[BELLS] {}, dimShown[BELLS] {}, town = 0, townShown = -1; int hover = -1; bool first = true;
 };
+class Breath : public swtd::BreathKey      /* what blows the instruments: its name in the line along the foot of the panel, which lights up as far as the breath that comes in */
+{
+public:
+    explicit Breath(Panel &);
+private:
+    void draw(juce::Graphics &, const juce::String &says, float level, bool over) override;
+    Panel &panel;
+};
 class Help : public swtd::HelpButton
 {
 public:
@@ -97,6 +105,7 @@ public:
     BlechleProcessor &proc;
     juce::OwnedArray<Control> controls; juce::OwnedArray<Pearl> pearls;
     City window;
+    Breath blows;
     swtd::KofiButton kofi; Help help { "heiligs-blechle" };
     struct Look { juce::Image back; std::vector<juce::Image> knob; int knobSize = 0; double px = 0; };      /* the front, made for one size */
     const Look &look() const { return zoomed && closer.px > 0 ? closer : plain; }

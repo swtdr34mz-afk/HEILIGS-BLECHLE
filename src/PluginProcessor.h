@@ -7,6 +7,7 @@
 #include "tape.h"
 #include "Notes.h"
 #include "SwtdMidiLearn.h"
+#include "SwtdBreath.h"
 #include "SwtdTuning.h"
 
 namespace hbp {
@@ -74,6 +75,7 @@ public:
     juce::SharedResourcePointer<Notes> notes;
     double uiScale = 0.0;
     std::atomic<int> program { 0 }, soundInst { hb::flow::TPT };      /* the loaded sound, and the instrument it was made with */
+    swtd::Breath blower;      /* what blows: velocity and everything on top, or one chosen controller */
     juce::AudioProcessorValueTreeState apvts;
 private:
     swtd::Tuning tuning;                                                /* M1CR0 or another MTS-ESP master sets the scale */
@@ -86,7 +88,7 @@ private:
     hb::flow::Band band; hb::Brass choir; hb::flow::Room room; hb::Guard guard; hb::Rng dice;
     struct Down { int note = 0; float vel = 0; int ch = 1; };
     Down held[32]; int nheld = 0; bool pedal = false, waits[128] {}, isDown[128] {}; int soloNote = -1, instNow = 0; bool polyNow = false;
-    float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, swell = 0, exprNow = 1, gain = .1f, gainTo = .1f, hall = .2f, size = .46f, stage = .3f; int untilControls = 0, quiet = 0;
+    float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, swell = 0, exprNow = 1, hushTo = 1, hushNow = 1, gain = .1f, gainTo = .1f, hall = .2f, size = .46f, stage = .3f; int untilControls = 0, quiet = 0;
     juce::RangedAudioParameter *params[hbp::NPARAM] {}; std::atomic<float> *raw[hbp::NPARAM] {};
     std::atomic<float> breathShown[5] {}, levelShown[4] {}; hb::Tape tape;
     juce::CriticalSection nameLock; juce::String user; std::vector<float> L, R;

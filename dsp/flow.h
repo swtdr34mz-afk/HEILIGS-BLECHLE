@@ -157,7 +157,9 @@ struct Band {
     /* no two notes of a chord get the same place in time: steps of the golden section, a little shaken */
     float next() { turn += .618034f + .08f * p[0].r.bi(); turn -= std::floor(turn); return turn; }
     void prepare(float r) { sr = r; sv.make(r); for (int i = 0; i < N; ++i) { p[i] = Player(); p[i].r.s = 0x51edu * (uint32_t)(i * 53 + 7); p[i].mem = &mem; } mem = Player::Memory(); buf.assign(64, 0.f); }
-    float blow(const Player &q) const { const float x = std::max(push, mpe && q.ch > 1 ? press[q.ch] : 0.f), d = clampf(q.vel * expr, 0, 1); return clampf(d + (1.05f - d) * x * .85f, 0, 1.05f); }
+    /* BREATH (common/SwtdBreath.h): one chosen controller alone says how hard, 0..1 (-1: none has), or pressure on the key alone; each part of the ENSEMBLE keeps its share */
+    float blown = -1; bool touchOnly = false;
+    float blow(const Player &q) const { if (blown >= 0 || touchOnly) return clampf(1.02f * (blown >= 0 ? blown : .22f + .78f * std::max(push, mpe && q.ch > 1 ? press[q.ch] : 0.f)) * q.struck, 0, 1.05f); const float x = std::max(push, mpe && q.ch > 1 ? press[q.ch] : 0.f), d = clampf(q.vel * expr, 0, 1); return clampf(d + (1.05f - d) * x * .85f, 0, 1.05f); }
     const float *tuned = nullptr;
     Player *find() { Player *b = nullptr; for (auto &q : p) if (!q.on) return &q; for (auto &q : p) if (!b || (q.gate ? 1e9f : 0) + (float)q.age < (b->gate ? 1e9f : 0) + (float)b->age) b = &q; return b; }
     /* line: the solo player; a key pressed while another is held is bound to it */

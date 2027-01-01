@@ -85,7 +85,8 @@ struct Brass {
     int choose(int in, int key, float dyn) { const int fam = family(in); constexpr int M = 7; int b[M]; float c[M]; for (float &q : c) q = 1e9f; for (int &q : b) q = 0; int n = 0; for (int i = 0; i < NSTART; ++i) { if (START[i].fam != fam) continue; bool old = false; for (int q : recent) old |= q == i + 1; if (old) continue; const float x = std::fabs(START[i].key - key) / 4.f + std::fabs(START[i].dyn * .01f - dyn) * 9.f; if (n == M && c[M - 1] <= x) continue; int j = n < M ? n++ : M - 1; while (j > 0 && c[j - 1] > x) { c[j] = c[j - 1]; b[j] = b[j - 1]; --j; } c[j] = x; b[j] = i; }
         const int got = b[(int)((dice.bi() * .5f + .5f) * .999f * (float)n)]; recent[rec] = got + 1; rec = (rec + 1) & 7; return got; }
     int hold(int in) { const int fam = family(in); int n = 0, at = 0; for (int i = 0; i < NHELD; ++i) n += HELD[i].fam == fam; int k = (int)((dice.bi() * .5f + .5f) * .999f * (float)n); for (int i = 0; i < NHELD; ++i) if (HELD[i].fam == fam && k-- == 0) at = i; return at; }
-    float blow(int ch, float vel) const { const float q = std::max(push, mpe && ch > 1 ? press[ch] : 0.f), d = clampf(vel * expr, 0, 1); return clampf(d + (1.08f - d) * q * .85f, 0, 1.08f); }
+    float chosen = -1; bool touchOnly = false;      /* BREATH, as in flow.h: blown there */
+    float blow(int ch, float vel) const { if (chosen >= 0 || touchOnly) return clampf(1.05f * expr * (chosen >= 0 ? chosen : .22f + .78f * std::max(push, mpe && ch > 1 ? press[ch] : 0.f)), 0, 1.08f); const float q = std::max(push, mpe && ch > 1 ? press[ch] : 0.f), d = clampf(vel * expr, 0, 1); return clampf(d + (1.08f - d) * q * .85f, 0, 1.08f); }
     float bent(int ch) const { return bendAll + (mpe && ch > 1 ? bend[ch] : 0.f); }
     void allOff() { for (auto &p : v) if (p.gate) { p.gate = false; p.tRel = 0; } }
     void colour(Lip &p, bool bound) {

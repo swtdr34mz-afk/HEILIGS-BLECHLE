@@ -27,4 +27,5 @@ static const swtd::TipText kTips[] = {
     { "VOLUME", u8"What goes out." },
     { "MPE", u8"Pressure and bend for every finger on its own. Set your keyboard's bend range to 48. Off: one pressure for all and a bend of 2." },
     { "THE BELLS", u8"Click a bell to play it. Left and right above: trumpet and trombone. The two big ones: tuba and horn. In the middle: the DEEP CHOIR, low brass for slow chords. The small ones: the ENSEMBLE, the whole band over the keyboard." },
+    { "BREATH", u8"What blows the brass. AUTO: how hard you play, with aftertouch, CC 2 and CC 11 on top. Or choose one: aftertouch, mod wheel, CC 2, CC 11, or Learn any other. Then it alone shapes tone and loudness, and a CC at zero is silence." },
 };

@@ -4,6 +4,7 @@
 #include "../src/WindowSize.h"
 #include "../src/TipsText.h"
 #include <juce_dsp/juce_dsp.h>
+#include "tools/breath_test.h"      /* (common/tools) */
 #include <iostream>
 int main(int argc, char **argv)
 {
@@ -57,6 +58,8 @@ int main(int argc, char **argv)
           /* no border in the warmth: from one key to the next the low end stays the same (1.4 test 2: the ground fell by 4 dB between G sharp and B flat) */
           double before = 0, worst = 0; int where = 0; for (int k = 35; k <= 62; k++) { double w = 0; const int reps = i < 4 ? 3 : 6; for (int r = 0; r < reps; r++) { double q = 0; run(1.5, one({ on(k, .6f) })); phon(&q); w += q / reps; run(.4, one({ off(k) })); } if (argc > 3) std::cout << hbp::instName(i) << " " << k << " " << w << "\n"; if (k > 35 && std::abs(w - before) > worst) { worst = std::abs(w - before); where = k; } before = w; } ok(worst < (i < 4 ? 4. : 4.8), juce::String(hbp::instName(i)) + ": warmth, the biggest step from key to key " + juce::String(worst, 1) + " dB at " + juce::String(where)); } p.setCurrentProgram(0); }
     /* ---- the picture */
+    for (int in = 0; in < 6; in++) for (int poly = 0; poly < (in < 4 ? 2 : 1); poly++) swtd::breathTest(p, ok, in == 0 ? 36 : in == 1 ? 50 : in == 2 ? 55 : 62, [&] { p.setCurrentProgram(0); set(hbp::INST, (float)in); set(hbp::MODE, (float)poly); plain(); p.notes->wait(60000); }, juce::String(hbp::instName(in)) + (poly ? " POLY, " : ", "), in == 0 && !poly);
+    p.setCurrentProgram(0);
     const juce::File dir = juce::File::getCurrentWorkingDirectory().getChildFile(argc > 1 ? argv[1] : "shots"); dir.createDirectory(); auto save = [&](juce::Component &c, const juce::String &name) { juce::Image im = c.createComponentSnapshot(c.getLocalBounds(), true, 1.0f); juce::File f(dir.getChildFile(name + ".png")); f.deleteFile(); juce::FileOutputStream o(f); juce::PNGImageFormat().writeImageToStream(im, o); return im; };
     { welcome::stateFile("HEILIGS BLECHLE").deleteFile(); std::unique_ptr<juce::AudioProcessorEditor> w(p.createEditor()); auto &we = dynamic_cast<BlechleEditor &>(*w); w->setSize(1200, 768); we.sharp(); ok(we.welcomeCard() != nullptr, "the first start shows the welcome card"); save(*w, "welcome"); welcome::seen("HEILIGS BLECHLE"); }
     std::unique_ptr<juce::AudioProcessorEditor> e(p.createEditor()); auto &ed = dynamic_cast<BlechleEditor &>(*e); auto &pa = ed.panel; ok(ed.welcomeCard() == nullptr, "and only once"); ok(e->getWidth() <= 1500, "the first window is not larger than 100 %");
@@ -75,5 +78,6 @@ int main(int argc, char **argv)
       const int was = juce::roundToInt(p.value(hbp::SAG)); bool all = true; for (int i = 1; i < 5; i++) { press(lamp(hbp::SAG)); all &= juce::roundToInt(p.value(hbp::SAG)) == (was + i) % 4; } ok(all, "SAG: four stages by its lamp, and round again"); press(lamp(hbp::CLEAN)); ok(p.value(hbp::CLEAN) < .5f, "CL off"); press(lamp(hbp::CLEAN)); ok(p.value(hbp::CLEAN) > .5f, "CL on"); }
     { const auto sec = ed.zoom.getSections(); int found = 0; for (int i = 0; i < (int)sec.size(); i++) { for (auto *c : pa.controls) if (sec[(size_t)i].area.contains((c->getPosition() + juce::Point<int>(63, 63)).toFloat())) found++; ed.zoom.zoomTo(i); ed.sharp(); ok(e->getLocalBounds().toFloat().expanded(1).contains(sec[(size_t)i].area.transformedBy(pa.getTransform())), "a section fills the window"); play({}, .3); save(*e, "zoom" + juce::String(i)); } ok(found == 11, "every knob belongs to a section"); ed.zoom.zoomTo(-1); ed.sharp(); }
     for (int w : { 750, 2250 }) { e->setSize(w, w * 960 / 1500); ed.sharp(); play({}, .1); save(*e, "w" + juce::String(w)); }
+    e->setSize(1500, 960); ed.sharp(); swtd::breathWindow(*e, pa, pa.blows, p, ok, [&] { pa.tick(.033f); }, dir);
     e.reset(); std::cout << (bad ? "FAILED " : "all fine ") << bad << "\n"; return bad ? 1 : 0;
 }
