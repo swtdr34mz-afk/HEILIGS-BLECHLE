@@ -3,6 +3,7 @@
 /* The night: eight bells in the front of a gothic machine above a dark city. A bell glows from its throat as hard as it is blown, the
  * windows of the city follow. Below it the front. All parts are rendered 3D models (tools/design), this code only turns and lights them. */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
@@ -134,5 +135,6 @@ private:
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     double wanted() const;
     BlechleProcessor &proc; bool ready = false; double nearBefore = 0;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BlechleEditor)
 };
